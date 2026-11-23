@@ -119,10 +119,11 @@
   const isMedia = el => el instanceof HTMLImageElement || el instanceof HTMLVideoElement;
   const zoomable = el => isMedia(el) && onPage() && !el.closest('a, button, .fx-av, .fx-world, .lb-media') &&
     el.offsetWidth >= MIN_SIZE && el.offsetHeight >= MIN_SIZE;
-  // the zoomable image or video under the pointer, also when a layer without content sits on top of it
+  // the zoomable image or video under the pointer, also when a layer without content sits on top of it; but never through
+  // a <nav> (the case studies' fixed Case Nav), so a click on the bar's empty space doesn't open the image scrolled under it
   function mediaAt(e) {
     if (zoomable(e.target)) return e.target;
-    if (!(e.target instanceof Element) || e.target.closest('a, button, input, [role="button"]')) return null;
+    if (!(e.target instanceof Element) || e.target.closest('a, button, input, [role="button"], nav')) return null;
     return document.elementsFromPoint(e.clientX, e.clientY).find(zoomable) || null;
   }
   // a Things card (/things): the photo is a transparent cut-out inset in a grey frame (Thing › Image › Img). The lightbox
