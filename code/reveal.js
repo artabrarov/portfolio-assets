@@ -2,7 +2,9 @@
     Loaded at the end of <head> (Framer → Site Settings → Custom Code), so it can hide things before the first paint.
     As a page opens:
       - the header's items rise 12px and fade in, one after another: the logo, the Home button, then each title and
-        paragraph on its own (wrappers such as Text and Column are seen through);
+        paragraph on its own (wrappers such as Text and Column are seen through). On the case studies the buttons sit in
+        the sticky Navigation bar above the header (Home, Next) and reveal with the header; the bar's logo is left to its
+        own Framer scroll effect;
       - each Surface in Body, then each Image Frame, Image or Video Frame in its Media, rises 20px and fades in:
         the ones on screen right after the header, the rest as you scroll to them. Anything you jump past shows at once.
     The footer is left alone (the sticky layout uncovers it).
@@ -14,8 +16,9 @@
     than transitions: each revealed spot (page + position) remembers when its reveal began, and an element swapped in
     there carries on from that moment instead of jumping. Header items that turn up late reveal at once; nothing is
     left hidden. If this file fails to load, nothing is hidden at all.
-    Depends on Framer layer names: Header Content, Body, Surface, Media, Image Frame, Image, Video Frame. Renaming one
-    turns the animation off for it (harmless). ?intro=off turns it off for the visit, ?intro=on back on.
+    Depends on Framer layer names: Header Content, Navigation, Logo Tile, Body, Surface, Media, Image Frame, Image,
+    Video Frame. Renaming one turns the animation off for it (harmless). ?intro=off turns it off for the visit,
+    ?intro=on back on.
     Between Home, /lab and /about (the header switch's tabs), and between /sites and /sites/grid (List · Grid), only
     the body reveals; the header stays as it is.
     /things: picking a group in the filter menu fades the new cards in, a quicker version of the same motion (below).
@@ -40,11 +43,17 @@
   // wrappers (display: contents, round the Home button), which can't animate themselves.
   const HC = '[data-framer-name="Header Content"] > *';
   const WRAP = '[data-framer-name="Text"], [data-framer-name="Column"]';
+  const NAV = '[data-framer-name="Navigation"] > [data-framer-name="Surface"]';
+  const LOGO = '[data-framer-name="Logo Tile"]';
   const HEAD = [
     `${HC} > [data-framer-name]:not(${WRAP})`,
     `${HC} > :is(${WRAP}) > [data-framer-name]:not(${WRAP})`,
     `${HC} > [data-framer-name="Column"] > [data-framer-name="Text"] > *`,
     `${HC} > :not([data-framer-name]):not(.fx-shop):not(.fx-score) > *`,
+    // the case studies' sticky Navigation bar (Nov 26, 2026): Home and Next, seen through Framer's unnamed wrappers.
+    // Its logo tile fades in on its own Framer scroll effect, so it's never the reveal's
+    `${NAV} > [data-framer-name]:not(${LOGO}):not(:has(${LOGO}))`,
+    `${NAV} > :not([data-framer-name]):not(:has(${LOGO})) > *`,
   ].join(', ');
   // the emoji game's own pieces in the header (its shop and coin balance) are the game's to animate, never the reveal's
   const GAME = '.fx-shop, .fx-score';
