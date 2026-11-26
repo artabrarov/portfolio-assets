@@ -378,18 +378,22 @@
   const isTile = e => !(e instanceof HTMLImageElement) && Math.abs(e.offsetWidth - e.offsetHeight) <= 2 && !e.querySelector('img') &&
     e.textContent.trim() && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)';
   // Framer's Avatar layer (an image, or an icon on a tile) in the item's section (the frame with its header, Overview);
-  // a section without one gets the page's own (the Hero's, the company logo); failing both, as before, the nearest
-  // small image or filled tile with text
+  // a section without one gets the page's own (the Hero's avatar, or the header's Logo Tile: the company logo); failing
+  // those, as before, the nearest small image or filled tile with text
   const isAvatar = e => e.offsetWidth > 0 && small(e);
   const sectionRoot = el => {
     for (let n = el.parentElement; n && n !== document.body; n = n.parentElement)
       if (n.querySelector('[data-framer-name="Overview"]')) return n;
     return null;
   };
+  // the page's own logo: the Logo Tile in its header (the case studies, since their cards lost their logos on
+  // Nov 26, 2026), not the one in the sticky Navigation bar, which is hidden at the top of the page
+  const PAGE_LOGO = '[data-framer-name="Header Content"] [data-framer-name="Logo Tile"]';
   function logoOf(el) {
     const sec = sectionRoot(el);
     const av = sec && [...sec.querySelectorAll('[data-framer-name="Avatar"]')].find(isAvatar) ||
-      [...document.querySelectorAll('[data-framer-name="Hero"] [data-framer-name="Avatar"]')].find(isAvatar);
+      [...document.querySelectorAll('[data-framer-name="Hero"] [data-framer-name="Avatar"]')].find(isAvatar) ||
+      [...document.querySelectorAll(PAGE_LOGO)].find(isAvatar);
     if (av) return av;
     for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
       const c = [...n.querySelectorAll('img')].find(i => i !== el && small(i)) ||
@@ -405,7 +409,7 @@
     'background-color', 'background-image', 'background-size', 'background-position', 'border-radius', 'corner-shape',
     'opacity', 'transform', 'color', 'fill', 'stroke', 'object-fit', 'box-shadow',
     'flex-direction', 'justify-content', 'align-items', 'gap', 'padding'];   // a tile that centres its icon (a Framer stack)
-  const isLayer = src => !(src instanceof HTMLImageElement) && src.dataset.framerName === 'Avatar';
+  const isLayer = src => !(src instanceof HTMLImageElement) && ['Avatar', 'Logo Tile'].includes(src.dataset.framerName);
   const logoKey = src => src instanceof HTMLImageElement ? src.currentSrc || src.src :
     isLayer(src) ? 'avatar:' + (src.querySelector('img')?.currentSrc || src.innerHTML) :
     'tile:' + getComputedStyle(src).backgroundColor + ':' + src.textContent.trim();
