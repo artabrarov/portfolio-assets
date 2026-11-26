@@ -5,7 +5,8 @@
         paragraph on its own (wrappers such as Text and Column are seen through). The case studies' sticky Navigation
         bar (Home, its logo, Next) isn't animated: it's there from the first frame (Arthur, Nov 26, 2026);
       - what each Surface in Body holds (its text block, logo band, list or cell), then each Image Frame, Image or
-        Video Frame in its Media, rises 20px and fades in: the ones on screen right after the header, the rest as you
+        Video Frame in its Media, and an Overview set inside a Media's grid as one of its cells (/joompay's Product,
+        Nov 26, 2026), rises 20px and fades in: the ones on screen right after the header, the rest as you
         scroll to them. Anything you jump past shows at once. The Surfaces themselves stay put, so their side lines
         stand still like the header's (Nov 26, 2026; until then each whole Surface rose, lines and all).
     The footer is left alone (the sticky layout uncovers it).
@@ -17,7 +18,7 @@
     than transitions: each revealed spot (page + position) remembers when its reveal began, and an element swapped in
     there carries on from that moment instead of jumping. Header items that turn up late reveal at once; nothing is
     left hidden. If this file fails to load, nothing is hidden at all.
-    Depends on Framer layer names: Header Content, Body, Surface, Media, Image Frame, Image, Video Frame. Renaming one turns the animation off for it (harmless). ?intro=off turns it off for the visit,
+    Depends on Framer layer names: Header Content, Body, Surface, Media, Overview, Image Frame, Image, Video Frame. Renaming one turns the animation off for it (harmless). ?intro=off turns it off for the visit,
     ?intro=on back on.
     Between Home, /lab and /about (the header switch's tabs), and between /sites and /sites/grid (List · Grid), only
     the body reveals; the header stays as it is.
@@ -52,13 +53,15 @@
   // the emoji game's own pieces in the header (its shop and coin balance) are the game's to animate, never the reveal's
   const GAME = '.fx-shop, .fx-score';
   const IN = '[data-framer-name="Body"]';
-  // a Surface's children except its Media (seen through Framer's unnamed wrappers), then each picture in a Media
+  // a Surface's children except its Media (seen through Framer's unnamed wrappers), then each picture in a Media, and
+  // an Overview placed inside a Media as a grid cell next to the pictures (/joompay's Product), which rises like one
   const SURF = `${IN} [data-framer-name="Surface"]`;
   const BODY = [
     `${SURF} > [data-framer-name]:not([data-framer-name="Media"])`,
     `${SURF} > :not([data-framer-name]) > *`,
     ...['Image Frame', 'Video Frame'].map((n) => `${IN} [data-framer-name="${n}"]`),
     '[data-framer-name="Media"] [data-framer-name="Image"]',
+    `${IN} [data-framer-name="Media"] [data-framer-name="Overview"]`,
   ].join(', ');
   const ALL = HEAD + ', ' + BODY;
 
