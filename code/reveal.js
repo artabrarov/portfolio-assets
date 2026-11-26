@@ -5,8 +5,10 @@
         paragraph on its own (wrappers such as Text and Column are seen through). On the case studies the buttons sit in
         the sticky Navigation bar above the header (Home, Next) and reveal with the header; the bar's logo is left to its
         own Framer scroll effect;
-      - each Surface in Body, then each Image Frame, Image or Video Frame in its Media, rises 20px and fades in:
-        the ones on screen right after the header, the rest as you scroll to them. Anything you jump past shows at once.
+      - what each Surface in Body holds (its text block, logo band, list or cell), then each Image Frame, Image or
+        Video Frame in its Media, rises 20px and fades in: the ones on screen right after the header, the rest as you
+        scroll to them. Anything you jump past shows at once. The Surfaces themselves stay put, so their side lines
+        stand still like the header's (Nov 26, 2026; until then each whole Surface rose, lines and all).
     The footer is left alone (the sticky layout uncovers it).
     Motion after emilkowal.ski's rules: one strong ease-out, cubic-bezier(.165,.84,.44,1); a small blur clearing as
     things rise (4px on surfaces and media, 2px on the header); and one timing on every page, first or not: the header
@@ -58,8 +60,14 @@
   // the emoji game's own pieces in the header (its shop and coin balance) are the game's to animate, never the reveal's
   const GAME = '.fx-shop, .fx-score';
   const IN = '[data-framer-name="Body"]';
-  const BODY = ['Surface', 'Image Frame', 'Video Frame'].map((n) => `${IN} [data-framer-name="${n}"]`)
-    .concat('[data-framer-name="Media"] [data-framer-name="Image"]').join(', ');
+  // a Surface's children except its Media (seen through Framer's unnamed wrappers), then each picture in a Media
+  const SURF = `${IN} [data-framer-name="Surface"]`;
+  const BODY = [
+    `${SURF} > [data-framer-name]:not([data-framer-name="Media"])`,
+    `${SURF} > :not([data-framer-name]) > *`,
+    ...['Image Frame', 'Video Frame'].map((n) => `${IN} [data-framer-name="${n}"]`),
+    '[data-framer-name="Media"] [data-framer-name="Image"]',
+  ].join(', ');
   const ALL = HEAD + ', ' + BODY;
 
   const style = document.createElement('style');
