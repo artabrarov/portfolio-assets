@@ -193,6 +193,10 @@
     // small text and the link style from the "Footer" links, strong text from the "Button" label.
     // Runs again on resize, since Framer text styles can change per breakpoint.
     function syncFramerStyles() {
+      // only on the pages the game lives on (as onHome, below): the script loads on whatever page you land on, and on a
+      // case study or /sites the header's name is a Large Title and its first text isn't the bio (Nov 27, 2026). Landing
+      // elsewhere and then opening Home re-reads them once its avatar is set up (see scan)
+      if (!/^\/(lab\/?|about\/?)?$/.test(location.pathname) && location.pathname !== '') return;
       const heroes = [...document.querySelectorAll(':is([data-framer-name="Hero"],[data-framer-name="Header Content"])')];   // one per breakpoint: read the one on screen
       const hero = heroes.find(h => h.offsetHeight > 0) || heroes[0];
       if (!hero) return;
@@ -982,6 +986,7 @@
       av.addEventListener('pointerenter', () => { if (!playing) setFace(fromTier(0, face.textContent)); av.classList.add('fx-av-on'); });
       av.addEventListener('pointerleave', () => av.classList.remove('fx-av-on'));
       av.__fx = { av, face, setFace, label };
+      syncFramerStyles();   // the homepage's header is on screen now, also after arriving from another page
       av.addEventListener('pointerdown', e => { avatarEl = av; faceEl = face; setFaceFn = setFace; labelEl = label; drop(e, false); });
     });
     scan();
