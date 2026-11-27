@@ -3,6 +3,7 @@
     Framer: Site Settings, General, Custom Code, end of body. Edit this file, rebuild the .min.js, push.
     Needs: a frame named "Hero" containing an avatar image of 48px or less, and the footer links frame named "Footer".
     Since the Nov 6, 2026 one-column Home, those frames are called "Header Content" and "Links"; both names work.
+    Since Nov 27, 2026 the photo can also sit in the "Navigation" bar; the shop then opens in the header's big-title block.
     Runs on the homepage only. The dot grid is the DotGridRepel code component, which reacts to the emojis on its own. */
 (() => {
   if (window.__emojiGame) return;          // run once, even with Framer's page transitions
@@ -22,6 +23,11 @@
       if (!grid) return 360;
       const g = getComputedStyle(grid);
       const cols = g.gridTemplateColumns.split(' ').map(parseFloat).filter(n => n > 0);
+      // the big-title block (Nov 27, 2026) is a stack, not a grid: three of six 16px-gapped columns across its width
+      if (!cols.length && g.display !== 'grid') {
+        const w = row.clientWidth - pl - pr;
+        return w < 600 ? 360 : ((w - 5 * 16) / 6) * PLAY_COLS + 16 * (PLAY_COLS - 1);
+      }
       if (cols.length < PLAY_COLS) return 360;
       return cols[0] * PLAY_COLS + (parseFloat(g.columnGap) || 0) * (PLAY_COLS - 1) - pl - pr;
     };
@@ -150,6 +156,8 @@
         opacity:0;translate:0 8px;
         transition:opacity .38s cubic-bezier(.2,.8,.2,1),translate .38s cubic-bezier(.2,.8,.2,1);}
       .fx-score.fx-show{opacity:1;translate:0 0;}
+      .fx-stage{position:relative;}
+      .fx-stage > .fx-score{top:var(--fx-score-top,0px);}
       .fx-score .fx-pts{margin-left:4px;}
       .fx-score .fx-num{display:inline-block;transform-origin:100% 60%;}
       .fx-back{all:unset;align-self:flex-start;cursor:pointer;color:var(--fx-link-color,${C.grey});
@@ -222,7 +230,8 @@
       // links and any visible Button label (View), falling back to the old places
       const own = sel => [...hero.querySelectorAll(sel)].find(p => !p.closest('[class^="fx-"]'));
       const label = [...document.querySelectorAll('[data-framer-name="Button"] p')].find(p => p.offsetWidth > 0 && !p.closest('[class^="fx-"]'));
-      copy('body', own('[data-framer-name="Description"] p') || [...hero.querySelectorAll('p')].find(p => !p.closest(':is([data-framer-name="Footer"],[data-framer-name="Links"]),[data-framer-name="Button"],[class^="fx-"]')));
+      const pageDesc = [...document.querySelectorAll('[data-framer-name="Description"] p')].find(p => p.offsetWidth > 0 && !p.closest('[class^="fx-"]'));
+      copy('body', own('[data-framer-name="Description"] p') || pageDesc || [...hero.querySelectorAll('p')].find(p => !p.closest(':is([data-framer-name="Footer"],[data-framer-name="Links"]),[data-framer-name="Button"],[class^="fx-"]')));
       copy('small', footerLink || pageLink);   // the shop's small text: the footer links' size (Paragraph)
       copy('link', link);          // Back and Mute: the link row's own text style
       copy('strong', hero.querySelector('[data-framer-name="Button"] p') || label);   // the Button style
@@ -711,11 +720,21 @@
     };
     let shopEl = null, shopRow = null;
     // Framer sometimes wraps the avatar in a display:contents layer — find the real column and the avatar's slot in it
+    // Since Nov 27, 2026 Home's photo (EmojiAvatar) sits in the Navigation bar and the header holds only the Large Title.
+    // Then the game plays in the header's big-title block instead (the "stage"): the title folds away and the shop opens
+    // in its place, with no anchor beside it. An avatar inside a Header Content keeps the old behaviour.
+    const HERO = ':is([data-framer-name="Hero"],[data-framer-name="Header Content"])';
     function slotOf(av) {
-      let anchor = av, col = av.parentElement;
-      while (col && col.parentElement && getComputedStyle(col).display === 'contents') { anchor = col; col = col.parentElement; }
-      return { col, anchor };
+      if (!av.closest('[data-framer-name="Navigation"]') && av.closest(HERO)) {
+        let anchor = av, col = av.parentElement;
+        while (col && col.parentElement && getComputedStyle(col).display === 'contents') { anchor = col; col = col.parentElement; }
+        return { col, anchor };
+      }
+      const stage = [...document.querySelectorAll('[data-framer-name="Header"] [data-framer-name="Header Content"]')]
+        .find(e => e.offsetWidth > 0 && !e.closest('[data-framer-name="Navigation"]'));
+      return { col: stage || av.parentElement, anchor: null };
     }
+    const putShop = (col, anchor) => { if (anchor) anchor.after(shopEl); else col.appendChild(shopEl); };
     function mountShop(row, avatar) {
       shopRow = row;
       if (!shopEl) {
@@ -733,7 +752,7 @@
         mute.addEventListener('click', () => { soundOn = !soundOn; mute.textContent = soundOn ? 'Mute' : 'Unmute'; saveNow(); if (soundOn) chime(2); });
         mute.textContent = soundOn ? 'Mute' : 'Unmute';
       }
-      if (playing && !shopEl.isConnected) { slotOf(avatar).anchor.after(shopEl); row.classList.add('fx-play'); }  // Framer re-rendered the row
+      if (playing && !shopEl.isConnected) { const s = slotOf(avatar); putShop(s.col, s.anchor); s.col.classList.add('fx-play'); }  // Framer re-rendered the row
     }
     let avatarEl = null;
     /* layout swaps: fade out → heights swap in one motion → fade in (no jumps, no down-then-up) */
@@ -776,6 +795,39 @@
     const freeze = els => { frozen = els; els.forEach(el => { el.style.maxWidth = el.offsetWidth + 'px'; }); };
     const unfreeze = () => { frozen.forEach(el => { el.style.maxWidth = ''; }); frozen = []; };
     let narrowTimer = 0;
+    // The stage (the big-title block) has a lot of space above the title (128px on computers). The shop is taller than
+    // the title, so that space shrinks by the difference while the shop is open (never below 32px), and the header
+    // keeps as much of its height as it can (the shop is usually taller still, so the rest grows smoothly as before).
+    // The coin counter lines up with the shop's first price button.
+    function liftStage(row, intro) {
+      const pt = parseFloat(getComputedStyle(row).paddingTop) || 0;
+      const gone = intro.reduce((h, el) => h + el.offsetHeight, 0);
+      const lift = Math.max(0, Math.min(shopEl.offsetHeight - gone, pt - 32));
+      row.classList.add('fx-stage');
+      row.__fxPad = pt;
+      // level with the first price button (the row is taller than the button, which sits centred in it)
+      const buy = shopEl.querySelector('.fx-buy');
+      const buyTop = buy ? buy.getBoundingClientRect().top - shopEl.getBoundingClientRect().top : 8;
+      row.style.setProperty('--fx-score-top', (pt - lift + buyTop) + 'px');
+      row.getAnimations().forEach(a => a.id === 'fx-lift' && a.cancel());
+      const a = own(row.animate([{ paddingTop: pt + 'px' }, { paddingTop: (pt - lift) + 'px' }], { duration: SWAP, delay: FADE, easing: EASE, fill: 'forwards' }));
+      a.id = 'fx-lift';
+    }
+    function dropStage(row) {
+      const pt = row.__fxPad;
+      if (pt === undefined) return;
+      const now = parseFloat(getComputedStyle(row).paddingTop) || 0;
+      row.getAnimations().forEach(a => a.id === 'fx-lift' && a.cancel());
+      const a = own(row.animate([{ paddingTop: now + 'px' }, { paddingTop: pt + 'px' }], { duration: SWAP, delay: FADE, easing: EASE, fill: 'backwards' }));
+      a.id = 'fx-lift';
+      a.finished.then(() => { if (!playing) resetStage(row); });
+    }
+    function resetStage(row) {
+      row.getAnimations().forEach(a => a.id === 'fx-lift' && a.cancel());
+      row.classList.remove('fx-stage');
+      row.style.removeProperty('--fx-score-top');
+      delete row.__fxPad;
+    }
     function openShop() {
       avatarEl = visibleAvatar();
       if (!shopEl || !avatarEl) return;
@@ -788,9 +840,11 @@
       // 1) intro + footer links fade out
       [...intro, foot].filter(Boolean).forEach(el => fadeOut(el));
       // 2) intro and footer close while the shop opens — one continuous height change
-      anchor.after(shopEl);
+      putShop(row, anchor);
+      if (scoreEl && scoreEl.parentElement !== row) row.appendChild(scoreEl);   // found before the header was drawn
       settle(shopEl);                                   // clear anything left from a previous close
       updateShop();
+      if (!anchor) liftStage(row, intro);
       if (game.auto) startAuto();                       // saved auto-drop picks up again
       intro.forEach(c => shrink(c, FADE).then(() => { if (playing) row.classList.add('fx-play'); settle(c); }));
       if (foot) shrink(foot, FADE).then(() => { if (playing) document.body.classList.add('fx-game-full'); settle(foot); });
@@ -834,6 +888,7 @@
       document.body.classList.remove('fx-game-full');
       const intro = introOf(row, anchor), foot = footerOf();
       shrink(shopEl, FADE).then(() => { if (!playing) { settle(shopEl); shopEl.remove(); } });   // reset while still in the page
+      if (!anchor) dropStage(row);
       [...intro, foot].filter(Boolean).forEach((el, i) => {
         grow(el, FADE);
         // 3) then fade back in
@@ -859,6 +914,7 @@
       if (scoreEl) scoreEl.classList.remove('fx-show');
       if (shopEl) { settle(shopEl); shopEl.remove(); }
       document.querySelectorAll('.fx-play').forEach(c => c.classList.remove('fx-play'));
+      document.querySelectorAll('.fx-stage').forEach(resetStage);
       clearTimeout(narrowTimer);
       unfreeze();
       document.body.classList.remove('fx-game', 'fx-playing', 'fx-game-full', 'fx-wide');
@@ -951,7 +1007,7 @@
     /* avatar */
     const seen = new WeakSet();
     const onHome = () => /^\/(lab\/?|about\/?)?$/.test(location.pathname) || location.pathname === '';   // the game lives on the homepage only
-    const scan = () => onHome() && document.querySelectorAll(':is([data-framer-name="Hero"],[data-framer-name="Header Content"]) img').forEach(img => {
+    const scan = () => onHome() && document.querySelectorAll(':is([data-framer-name="Hero"],[data-framer-name="Header Content"],[data-framer-name="Navigation"]) img').forEach(img => {
       const r = img.getBoundingClientRect();
       if (!r.width || r.width > 48) return;
       // the avatar box: the outermost ancestor that is still the photo's size (works for components and plain Image layers)
