@@ -42,9 +42,14 @@
   // through, so every column reveals the same way whatever its grouping (Apron's Role groups its title with the first
   // paragraph, About groups the two paragraphs): "Text" and Home's "Column" wrappers, and Framer's unnamed layout
   // wrappers (display: contents, round the Home button), which can't animate themselves.
-  const HC = '[data-framer-name="Header Content"] > *';
+  // A Logo Tile, Title or Description placed straight in Header Content (the big-title headers on the case studies,
+  // /things, /sites and /ideas, Nov 27, 2026) is an item itself; everything else directly in Header Content is a group
+  // (About, Role, Intro, Logo + Nav) whose children are the items.
+  const LEAF = '[data-framer-name="Logo Tile"], [data-framer-name="Title"], [data-framer-name="Description"]';
+  const HC = `[data-framer-name="Header Content"] > :not(${LEAF})`;
   const WRAP = '[data-framer-name="Text"], [data-framer-name="Column"]';
   const HEAD = [
+    `[data-framer-name="Header Content"] > :is(${LEAF})`,
     `${HC} > [data-framer-name]:not(${WRAP})`,
     `${HC} > :is(${WRAP}) > [data-framer-name]:not(${WRAP})`,
     `${HC} > [data-framer-name="Column"] > [data-framer-name="Text"] > *`,
