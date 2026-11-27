@@ -4,7 +4,7 @@
       - the header's items rise 12px and fade in, one after another: the logo, the Home button, then each title and
         paragraph on its own (wrappers such as Text and Column are seen through). The case studies' sticky Navigation
         bar (Home, its logo, Next) isn't animated: it's there from the first frame (Arthur, Nov 26, 2026);
-      - what each Surface in Body holds (its text block, logo band, list or cell), then each Image Frame, Image or
+      - what each Surface in the page's sections holds (its text block, logo band, list or cell), then each Image Frame, Image or
         Video Frame in its Media, and an Overview set inside a Media's grid as one of its cells (/joompay's Product,
         Nov 26, 2026), rises 20px and fades in: the ones on screen right after the header, the rest as you
         scroll to them. Anything you jump past shows at once. The Surfaces themselves stay put, so their side lines
@@ -18,7 +18,7 @@
     than transitions: each revealed spot (page + position) remembers when its reveal began, and an element swapped in
     there carries on from that moment instead of jumping. Header items that turn up late reveal at once; nothing is
     left hidden. If this file fails to load, nothing is hidden at all.
-    Depends on Framer layer names: Header Content, Body, Surface, Media, Overview, Image Frame, Image, Video Frame. Renaming one turns the animation off for it (harmless). ?intro=off turns it off for the visit,
+    Depends on Framer layer names: Navigation, Header, Footer, Header Content, Surface, Media, Overview, Image Frame, Image, Video Frame. Renaming one turns the animation off for it (harmless). ?intro=off turns it off for the visit,
     ?intro=on back on.
     Between Home, /lab and /about (the header switch's tabs), and between /sites and /sites/grid (List · Grid), only
     the body reveals; the header stays as it is.
@@ -52,16 +52,21 @@
   ].join(', ');
   // the emoji game's own pieces in the header (its shop and coin balance) are the game's to animate, never the reveal's
   const GAME = '.fx-shop, .fx-score';
-  const IN = '[data-framer-name="Body"]';
+  // The body is every section of the page other than the Navigation bar, the Header sections and the Footer. Until
+  // Nov 27, 2026 the sections sat in a "Body" frame and this looked only inside it; Arthur flattened the pages so the
+  // sections can be moved freely, so it now skips those three by name instead. (Scoping to the breakpoint doesn't
+  // work: in Framer's server-rendered HTML the sections aren't inside the element named Desktop/Tablet/Phone.)
+  // Checked against every page before the change: the same Surfaces and pictures, nothing extra.
+  const OUT = ':not(:is([data-framer-name="Navigation"], [data-framer-name="Header"], [data-framer-name="Footer"]) *)';
   // a Surface's children except its Media (seen through Framer's unnamed wrappers), then each picture in a Media, and
   // an Overview placed inside a Media as a grid cell next to the pictures (/joompay's Product), which rises like one
-  const SURF = `${IN} [data-framer-name="Surface"]`;
+  const SURF = `[data-framer-name="Surface"]${OUT}`;
   const BODY = [
     `${SURF} > [data-framer-name]:not([data-framer-name="Media"])`,
     `${SURF} > :not([data-framer-name]) > *`,
-    ...['Image Frame', 'Video Frame'].map((n) => `${IN} [data-framer-name="${n}"]`),
+    ...['Image Frame', 'Video Frame'].map((n) => `[data-framer-name="${n}"]${OUT}`),
     '[data-framer-name="Media"] [data-framer-name="Image"]',
-    `${IN} [data-framer-name="Media"] [data-framer-name="Overview"]`,
+    `[data-framer-name="Media"] [data-framer-name="Overview"]${OUT}`,
   ].join(', ');
   const ALL = HEAD + ', ' + BODY;
 
