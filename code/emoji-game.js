@@ -168,7 +168,7 @@
       .fx-up{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:8px;
         transition:padding-bottom .4s cubic-bezier(.45,0,.2,1);}
       .fx-up.fx-has-bar{padding-bottom:18px;}   /* room for the progress line, so the gap to the next row stays the same */
-      .fx-up-name{${font('title', '15px', '23px', 500)}}   /* Auto-drop, Luck: the site's Title style, read from the name in the header */
+      .fx-up-name{${font('title', '15px', '23px', 500)}}   /* Auto-drop, Luck: the site's Title style (see syncFramerStyles) */
       .fx-up-lvl{color:${C.grey};}
       .fx-up-info{color:var(--token-TcxaN9CXT,rgb(118,105,88));font-size:var(--fx-small-size,15px);line-height:var(--fx-small-lh,23px);font-variant-numeric:tabular-nums;}   /* Dark Grey 10, as the Back and Mute links (Dark Grey 20 until Nov 9, 2026) */
       /* the shop's buttons look like the site's Primary button: fill, line, shadow, hover, label style (button), 14px sides */
@@ -222,7 +222,12 @@
       copy('small', footerLink || pageLink);   // the shop's small text: the footer links' size (Paragraph)
       copy('link', link);          // Back and Mute: the link row's own text style
       copy('strong', hero.querySelector('[data-framer-name="Button"] p') || label);   // the Button style
-      copy('title', own('[data-framer-name="Title"] p') || own('p'));   // the name, in the Title style
+      // the shop's names (Auto-drop, Luck) in the site's Title style. Since Nov 27, 2026 the header's name is a Large
+      // Title (52px serif), so read the style itself (data-styles-preset, as coffee.js) from any text on screen that uses it,
+      // and fall back to the header's name only if nothing does
+      const TITLE = '[data-styles-preset="JKwDHhFaI"]';
+      const titled = [...document.querySelectorAll(TITLE)].filter(p => !p.closest('[class^="fx-"]'));
+      copy('title', titled.find(p => p.offsetWidth > 0) || titled[0] || own('[data-framer-name="Title"] p') || own('p'));
       // the buttons' line and shadow, from the page's Primary button (not its fill, which may be mid-hover)
       const primary = [...document.querySelectorAll('[data-framer-name="Primary"]')].find(e => e.offsetWidth > 0);
       if (primary) {
