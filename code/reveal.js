@@ -63,11 +63,13 @@
   // work: in Framer's server-rendered HTML the sections aren't inside the element named Desktop/Tablet/Phone.)
   // Checked against every page before the change: the same Surfaces and pictures, nothing extra.
   const OUT = ':not(:is([data-framer-name="Navigation"], [data-framer-name="Header"], [data-framer-name="Footer"]) *)';
+  // A Header Content outside the Header (the case studies' Overview section, Nov 27, 2026) keeps its header-style
+  // reveal item by item, so the block itself is left out here; otherwise it would rise as a whole as well.
   // a Surface's children except its Media (seen through Framer's unnamed wrappers), then each picture in a Media, and
   // an Overview placed inside a Media as a grid cell next to the pictures (/joompay's Product), which rises like one
   const SURF = `[data-framer-name="Surface"]${OUT}`;
   const BODY = [
-    `${SURF} > [data-framer-name]:not([data-framer-name="Media"])`,
+    `${SURF} > [data-framer-name]:not([data-framer-name="Media"]):not([data-framer-name="Header Content"])`,
     `${SURF} > :not([data-framer-name]) > *`,
     ...['Image Frame', 'Video Frame'].map((n) => `[data-framer-name="${n}"]${OUT}`),
     '[data-framer-name="Media"] [data-framer-name="Image"]',
