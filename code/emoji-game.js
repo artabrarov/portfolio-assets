@@ -33,7 +33,7 @@
     };
     const place = () => document.querySelectorAll('.fx-score').forEach(s => {
       const row = s.parentElement;
-      if (!row) return;
+      if (!row || row.classList.contains('fx-av')) return;   // beside the photo in the nav (CSS below)
       const cs = getComputedStyle(row);
       const pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0;
       const max = playMax(row, pl, pr);
@@ -119,10 +119,10 @@
         opacity:0;scale:.5;transition:opacity .2s ease,scale .3s cubic-bezier(.3,1.6,.5,1);
         pointer-events:none;user-select:none;}
       .fx-av{cursor:pointer;touch-action:none;}
-      .fx-av > :not(.fx-av-emoji):not(.fx-rarity){transition:opacity .2s ease,scale .25s ease;}
-      .fx-av.fx-av-on > :not(.fx-av-emoji):not(.fx-rarity){opacity:0;scale:.6;}
+      .fx-av > :not(.fx-av-emoji):not(.fx-rarity):not(.fx-score){transition:opacity .2s ease,scale .25s ease;}
+      .fx-av.fx-av-on > :not(.fx-av-emoji):not(.fx-rarity):not(.fx-score){opacity:0;scale:.6;}
       .fx-av.fx-av-on .fx-av-emoji{opacity:1;scale:1;}
-      .fx-playing .fx-av > :not(.fx-av-emoji):not(.fx-rarity){opacity:0;scale:.6;}   /* in the game the avatar always shows the next emoji */
+      .fx-playing .fx-av > :not(.fx-av-emoji):not(.fx-rarity):not(.fx-score){opacity:0;scale:.6;}   /* in the game the avatar always shows the next emoji */
       .fx-playing .fx-av .fx-av-emoji{opacity:1;scale:1;}
       .fx-world{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden;}
       .fx-body{position:absolute;left:0;top:0;display:grid;place-items:center;line-height:1;
@@ -156,9 +156,10 @@
         opacity:0;translate:0 8px;
         transition:opacity .38s cubic-bezier(.2,.8,.2,1),translate .38s cubic-bezier(.2,.8,.2,1);}
       .fx-score.fx-show{opacity:1;translate:0 0;}
-      .fx-stage{position:relative;}
-      .fx-stage > .fx-score{top:var(--fx-score-top,0px);}
-      .fx-stage > .fx-shop{padding-top:40px;}   /* the counter's band: 40px, the old photo row's height */
+      /* the photo in the nav (Nov 28, 2026): the balance sits just right of it, centred on it, and the rarity label
+         ("Welcome back", "Rare · 2.5%") moves along to sit after the balance instead of on top of it */
+      .fx-av > .fx-score{left:calc(100% + 12px);right:auto;top:0;padding:0;transform:none;}
+      .fx-av:has(> .fx-score.fx-show) > .fx-rarity{left:calc(100% + 24px + var(--fx-score-w,0px));}
       .fx-score .fx-pts{margin-left:4px;}
       .fx-score .fx-num{display:inline-block;transform-origin:100% 60%;}
       .fx-back{all:unset;align-self:flex-start;cursor:pointer;color:var(--fx-link-color,${C.grey});
@@ -736,6 +737,13 @@
       return { col: stage || av.parentElement, anchor: null };
     }
     const putShop = (col, anchor) => { if (anchor) anchor.after(shopEl); else col.appendChild(shopEl); };
+    const inNav = av => !!av.closest('[data-framer-name="Navigation"]');
+    const scoreHome = (av, col) => inNav(av) ? av : col;
+    // the rarity label sits after the balance, so it needs the balance's width
+    const scoreSize = typeof ResizeObserver === 'function' && new ResizeObserver(es => es.forEach(e => {
+      const av = e.target.parentElement;
+      if (av && av.classList.contains('fx-av')) av.style.setProperty('--fx-score-w', e.target.offsetWidth + 'px');
+    }));
     function mountShop(row, avatar) {
       shopRow = row;
       if (!shopEl) {
@@ -796,38 +804,12 @@
     const freeze = els => { frozen = els; els.forEach(el => { el.style.maxWidth = el.offsetWidth + 'px'; }); };
     const unfreeze = () => { frozen.forEach(el => { el.style.maxWidth = ''; }); frozen = []; };
     let narrowTimer = 0;
-    // The stage (the big-title block) has a lot of space above the title (128px on computers). The shop is taller than
-    // the title, so that space shrinks by the difference while the shop is open (never below 32px), and the header
-    // keeps as much of its height as it can (the shop is usually taller still, so the rest grows smoothly as before).
-    // The coin counter sits in a 40px band at the top of the shop, above the price buttons.
-    function liftStage(row, intro) {
-      const pt = parseFloat(getComputedStyle(row).paddingTop) || 0;
-      row.classList.add('fx-stage');                  // first: it gives the shop its band for the counter (CSS)
-      const gone = intro.reduce((h, el) => h + el.offsetHeight, 0);
-      const lift = Math.max(0, Math.min(shopEl.offsetHeight - gone, pt - 32));
-      row.__fxPad = pt;
-      // the counter sits in the band at the top of the shop, above the price buttons (as it sat in the photo's row
-      // above the shop before the photo moved to the nav; level with the first button, it covered its price)
-      row.style.setProperty('--fx-score-top', (pt - lift) + 'px');
-      row.getAnimations().forEach(a => a.id === 'fx-lift' && a.cancel());
-      const a = own(row.animate([{ paddingTop: pt + 'px' }, { paddingTop: (pt - lift) + 'px' }], { duration: SWAP, delay: FADE, easing: EASE, fill: 'forwards' }));
-      a.id = 'fx-lift';
-    }
-    function dropStage(row) {
-      const pt = row.__fxPad;
-      if (pt === undefined) return;
-      const now = parseFloat(getComputedStyle(row).paddingTop) || 0;
-      row.getAnimations().forEach(a => a.id === 'fx-lift' && a.cancel());
-      const a = own(row.animate([{ paddingTop: now + 'px' }, { paddingTop: pt + 'px' }], { duration: SWAP, delay: FADE, easing: EASE, fill: 'backwards' }));
-      a.id = 'fx-lift';
-      a.finished.then(() => { if (!playing) resetStage(row); });
-    }
-    function resetStage(row) {
-      row.getAnimations().forEach(a => a.id === 'fx-lift' && a.cancel());
-      row.classList.remove('fx-stage');
-      row.style.removeProperty('--fx-score-top');
-      delete row.__fxPad;
-    }
+    // The stage (the header's title block, Nov 27, 2026). The shop opens where the title was and the header grows
+    // downward to fit it. (Until Nov 28 the space above the title shrank to make room, which moved everything up by
+    // over 100px and back again on closing: it read as a jump.)
+    function liftStage(row) { row.classList.add('fx-stage'); }
+    function dropStage(row) { resetStage(row); }
+    function resetStage(row) { row.classList.remove('fx-stage'); }
     function openShop() {
       avatarEl = visibleAvatar();
       if (!shopEl || !avatarEl) return;
@@ -841,7 +823,8 @@
       [...intro, foot].filter(Boolean).forEach(el => fadeOut(el));
       // 2) intro and footer close while the shop opens — one continuous height change
       putShop(row, anchor);
-      if (scoreEl && scoreEl.parentElement !== row) row.appendChild(scoreEl);   // found before the header was drawn
+      const home = scoreHome(avatarEl, row);
+      if (scoreEl && scoreEl.parentElement !== home) home.appendChild(scoreEl);   // found before the header was drawn
       settle(shopEl);                                   // clear anything left from a previous close
       updateShop();
       if (!anchor) liftStage(row, intro);
@@ -1031,8 +1014,8 @@
       av.appendChild(label);
       labelEl = label;
       const { col } = slotOf(av);
-      if (!scoreEl) mountScore(col);
-      else if (!scoreEl.isConnected) col.appendChild(scoreEl);   // Framer re-rendered the row
+      if (!scoreEl) { mountScore(scoreHome(av, col)); if (scoreSize) scoreSize.observe(scoreEl); }
+      else if (!scoreEl.isConnected) scoreHome(av, col).appendChild(scoreEl);   // Framer re-rendered the row
       const setFace = char => {
         face.textContent = char;
       };
