@@ -160,6 +160,11 @@
          ("Welcome back", "Rare · 2.5%") moves along to sit after the balance instead of on top of it */
       .fx-av > .fx-score{left:calc(100% + 12px);right:auto;top:0;padding:0;transform:none;}
       .fx-av:has(> .fx-score.fx-show) > .fx-rarity{left:calc(100% + 24px + var(--fx-score-w,0px));}
+      /* not enough room before the next item in the nav (phones: the Home · Lab · About switch is right there):
+         the label, then if need be the balance too, drops below the photo instead of sliding under the switch */
+      .fx-av.fx-tight > .fx-rarity, .fx-av.fx-tight:has(> .fx-score.fx-show) > .fx-rarity{left:0;top:calc(100% + 8px);}
+      .fx-av.fx-tighter > .fx-score{left:0;top:calc(100% + 8px);height:var(--fx-small-lh,23px);}
+      .fx-av.fx-tighter:has(> .fx-score.fx-show) > .fx-rarity{left:0;top:calc(100% + 8px + var(--fx-small-lh,23px) + 4px);}
       .fx-score .fx-pts{margin-left:4px;}
       .fx-score .fx-num{display:inline-block;transform-origin:100% 60%;}
       .fx-back{all:unset;align-self:flex-start;cursor:pointer;color:var(--fx-link-color,${C.grey});
@@ -607,6 +612,7 @@
       labelEl.textContent = `${t.name} · ${pct(odds()[tier])}`;
       labelEl.dataset.tier = tier;
       labelEl.classList.add('fx-show');                       // stays until the next avatar click
+      fitBeside(labelEl.parentElement);
     }
     const hideLabel = () => labelEl && labelEl.classList.remove('fx-show');
 
@@ -664,6 +670,7 @@
           delete labelEl.dataset.tier;
           labelEl.textContent = 'Welcome back';
           labelEl.classList.add('fx-show');
+          fitBeside(labelEl.parentElement);
         }
       }
       if (!playing) openShop();
@@ -740,10 +747,29 @@
     const inNav = av => !!av.closest('[data-framer-name="Navigation"]');
     const scoreHome = (av, col) => inNav(av) ? av : col;
     // the rarity label sits after the balance, so it needs the balance's width
+    // and whether the balance and the label fit before the next thing in the nav
+    function fitBeside(av) {
+      if (!av || !av.classList.contains('fx-av') || !inNav(av)) return;
+      const a = av.getBoundingClientRect();
+      if (!a.width) return;
+      const surf = av.closest('[data-framer-name="Surface"]') || av.parentElement;
+      let next = Infinity;
+      for (const el of surf.querySelectorAll('*')) {
+        if (el === av || av.contains(el) || el.contains(av) || !el.offsetWidth) continue;
+        const r = el.getBoundingClientRect();
+        if (r.left >= a.right && r.top < a.bottom && r.bottom > a.top) next = Math.min(next, r.left);
+      }
+      const room = Math.min(next, innerWidth) - a.right - 12 - 8;   // 12 before the balance, 8 clear of the next item
+      const sc = av.querySelector(':scope > .fx-score'), lab = av.querySelector(':scope > .fx-rarity');
+      const sw = sc ? sc.offsetWidth : 0, lw = lab && lab.classList.contains('fx-show') ? lab.scrollWidth : 0;
+      av.classList.toggle('fx-tighter', sw > room);
+      av.classList.toggle('fx-tight', sw > room || (lw > 0 && sw + 12 + lw > room));
+    }
     const scoreSize = typeof ResizeObserver === 'function' && new ResizeObserver(es => es.forEach(e => {
       const av = e.target.parentElement;
-      if (av && av.classList.contains('fx-av')) av.style.setProperty('--fx-score-w', e.target.offsetWidth + 'px');
+      if (av && av.classList.contains('fx-av')) { av.style.setProperty('--fx-score-w', e.target.offsetWidth + 'px'); fitBeside(av); }
     }));
+    addEventListener('resize', () => document.querySelectorAll('.fx-av').forEach(fitBeside));
     function mountShop(row, avatar) {
       shopRow = row;
       if (!shopEl) {
