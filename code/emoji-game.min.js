@@ -160,11 +160,13 @@
          ("Welcome back", "Rare · 2.5%") moves along to sit after the balance instead of on top of it */
       .fx-av > .fx-score{left:calc(100% + 12px);right:auto;top:0;padding:0;transform:none;}
       .fx-av:has(> .fx-score.fx-show) > .fx-rarity{left:calc(100% + 24px + var(--fx-score-w,0px));}
-      /* not enough room before the next item in the nav (phones: the Home · Lab · About switch is right there):
-         the label, then if need be the balance too, drops below the photo instead of sliding under the switch */
-      .fx-av.fx-tight > .fx-rarity, .fx-av.fx-tight:has(> .fx-score.fx-show) > .fx-rarity{left:0;top:calc(100% + 8px);}
-      .fx-av.fx-tighter > .fx-score{left:0;top:calc(100% + 8px);height:var(--fx-small-lh,23px);}
-      .fx-av.fx-tighter:has(> .fx-score.fx-show) > .fx-rarity{left:0;top:calc(100% + 8px + var(--fx-small-lh,23px) + 4px);}
+      /* not enough room for both before the next item in the nav (phones: the Home · Lab · About switch is right
+         there). Everything stays inside the bar: the label takes the balance's place while it shows (fx-swap), or, if
+         it's too wide even for that, isn't shown on this screen (fx-nolabel). It used to drop below the photo and hang
+         over the page. */
+      .fx-av.fx-swap > .fx-rarity, .fx-av.fx-swap:has(> .fx-score.fx-show) > .fx-rarity{left:calc(100% + 12px);}
+      .fx-av.fx-swap:has(> .fx-rarity.fx-show) > .fx-score{opacity:0;}
+      .fx-av.fx-nolabel > .fx-rarity{display:none;}
       .fx-score .fx-pts{margin-left:4px;}
       .fx-score .fx-num{display:inline-block;transform-origin:100% 60%;}
       .fx-back{all:unset;align-self:flex-start;cursor:pointer;color:var(--fx-link-color,${C.grey});
@@ -221,7 +223,8 @@
         const s = getComputedStyle(el);
         root.setProperty(`--fx-${role}-family`, s.fontFamily);
         root.setProperty(`--fx-${role}-size`, s.fontSize);
-        root.setProperty(`--fx-${role}-lh`, s.lineHeight);
+        // a px value, always: the label's centring (calc with the line height) breaks on "normal"
+        root.setProperty(`--fx-${role}-lh`, s.lineHeight === 'normal' ? (parseFloat(s.fontSize) * 1.2).toFixed(1) + 'px' : s.lineHeight);
         root.setProperty(`--fx-${role}-weight`, s.fontWeight);
         root.setProperty(`--fx-${role}-wght`, s.fontVariationSettings);
         root.setProperty(`--fx-${role}-ls`, s.letterSpacing);
@@ -761,9 +764,11 @@
       }
       const room = Math.min(next, innerWidth) - a.right - 12 - 8;   // 12 before the balance, 8 clear of the next item
       const sc = av.querySelector(':scope > .fx-score'), lab = av.querySelector(':scope > .fx-rarity');
-      const sw = sc ? sc.offsetWidth : 0, lw = lab && lab.classList.contains('fx-show') ? lab.scrollWidth : 0;
-      av.classList.toggle('fx-tighter', sw > room);
-      av.classList.toggle('fx-tight', sw > room || (lw > 0 && sw + 12 + lw > room));
+      const sw = sc ? sc.offsetWidth : 0;
+      const lw = lab && lab.textContent ? (av.classList.remove('fx-nolabel'), lab.scrollWidth) : 0;
+      const tight = lw > 0 && sw + 12 + lw > room;
+      av.classList.toggle('fx-swap', tight && lw <= room);
+      av.classList.toggle('fx-nolabel', tight && lw > room);
     }
     const scoreSize = typeof ResizeObserver === 'function' && new ResizeObserver(es => es.forEach(e => {
       const av = e.target.parentElement;
@@ -833,7 +838,15 @@
     // The stage (the header's title block, Nov 27, 2026). The shop opens where the title was and the header grows
     // downward to fit it. (Until Nov 28 the space above the title shrank to make room, which moved everything up by
     // over 100px and back again on closing: it read as a jump.)
-    function liftStage(row) { row.classList.add('fx-stage'); }
+    // its width: three of six 16px-gapped columns across the stage on computers, 360px below 600px (phones). The old
+    // rule only ran where the balance sat, so once the balance moved to the nav (d5398ea) the shop fell back to 360px.
+    function stageWidth(row) {
+      const cs = getComputedStyle(row);
+      const w = row.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      row.style.setProperty('--fx-play-max', (w < 600 ? 360 : ((w - 5 * 16) / 6) * 3 + 2 * 16) + 'px');
+    }
+    function liftStage(row) { row.classList.add('fx-stage'); stageWidth(row); }
+    addEventListener('resize', () => document.querySelectorAll('.fx-stage').forEach(stageWidth));
     function dropStage(row) { resetStage(row); }
     function resetStage(row) { row.classList.remove('fx-stage'); }
     function openShop() {
