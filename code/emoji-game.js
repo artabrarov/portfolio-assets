@@ -251,7 +251,11 @@
       // and fall back to the header's name only if nothing does
       const TITLE = '[data-styles-preset="JKwDHhFaI"]';
       const titled = [...document.querySelectorAll(TITLE)].filter(p => !p.closest('[class^="fx-"]'));
-      copy('title', titled.find(p => p.offsetWidth > 0) || titled[0] || own('[data-framer-name="Title"] p') || own('p'));
+      // No fallback to the header's own title any more: on /lab and /about (no text in the Title style) that is the
+      // page's Large Title, and the shop's names came out at 40px (Nov 28, 2026). Without a match the shop keeps the
+      // style already read (from Home) or its own 15px default.
+      const titleEl = titled.find(p => p.offsetWidth > 0) || titled[0];
+      if (titleEl) copy('title', titleEl);
       // the buttons' line and shadow, from the page's Primary button (not its fill, which may be mid-hover)
       const primary = [...document.querySelectorAll('[data-framer-name="Primary"]')].find(e => e.offsetWidth > 0);
       if (primary) {
@@ -769,6 +773,7 @@
       av.classList.remove('fx-terse');
       if (sc && sc.offsetWidth > room) av.classList.add('fx-terse');
       const sw = sc ? sc.offsetWidth : 0;
+      av.style.setProperty('--fx-score-w', sw + 'px');   // the label sits after it (also after Framer swaps the photo)
       const lw = lab && lab.textContent ? (av.classList.remove('fx-nolabel'), lab.scrollWidth) : 0;
       const tight = lw > 0 && sw + 12 + lw > room;
       av.classList.toggle('fx-swap', tight && lw <= room);
@@ -868,6 +873,7 @@
       putShop(row, anchor);
       const home = scoreHome(avatarEl, row);
       if (scoreEl && scoreEl.parentElement !== home) home.appendChild(scoreEl);   // found before the header was drawn
+      fitBeside(avatarEl);
       settle(shopEl);                                   // clear anything left from a previous close
       updateShop();
       if (!anchor) liftStage(row, intro);
@@ -1058,7 +1064,8 @@
       labelEl = label;
       const { col } = slotOf(av);
       if (!scoreEl) { mountScore(scoreHome(av, col)); if (scoreSize) scoreSize.observe(scoreEl); }
-      else if (!scoreEl.isConnected) scoreHome(av, col).appendChild(scoreEl);   // Framer re-rendered the row
+      else if (!scoreEl.isConnected || (inNav(av) && scoreEl.parentElement !== av)) scoreHome(av, col).appendChild(scoreEl);   // Framer re-rendered the row or swapped the photo
+      requestAnimationFrame(() => fitBeside(av));
       const setFace = char => {
         face.textContent = char;
       };
