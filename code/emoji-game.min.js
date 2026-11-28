@@ -242,7 +242,11 @@
       const own = sel => [...hero.querySelectorAll(sel)].find(p => !p.closest('[class^="fx-"]'));
       const label = [...document.querySelectorAll('[data-framer-name="Button"] p')].find(p => p.offsetWidth > 0 && !p.closest('[class^="fx-"]'));
       const pageDesc = [...document.querySelectorAll('[data-framer-name="Description"] p')].find(p => p.offsetWidth > 0 && !p.closest('[class^="fx-"]'));
-      copy('body', own('[data-framer-name="Description"] p') || pageDesc || [...hero.querySelectorAll('p')].find(p => !p.closest(':is([data-framer-name="Footer"],[data-framer-name="Links"]),[data-framer-name="Button"],[class^="fx-"]')));
+      // never a Large Title (40px+): /about has no Description, and its header's only paragraph is the page title, so
+      // the balance came out at 40px (Nov 28, 2026). A fallback paragraph must be body-sized; else the 15px default.
+      const bodySized = el => el && parseFloat(getComputedStyle(el).fontSize) <= 18 ? el : null;
+      const bodyEl = own('[data-framer-name="Description"] p') || pageDesc || bodySized([...hero.querySelectorAll('p')].find(p => !p.closest(':is([data-framer-name="Footer"],[data-framer-name="Links"]),[data-framer-name="Button"],[class^="fx-"]')));
+      if (bodyEl) copy('body', bodyEl);
       copy('small', footerLink || pageLink);   // the shop's small text: the footer links' size (Paragraph)
       copy('link', link);          // Back and Mute: the link row's own text style
       copy('strong', hero.querySelector('[data-framer-name="Button"] p') || label);   // the Button style
