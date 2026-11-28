@@ -158,6 +158,7 @@
       .fx-score.fx-show{opacity:1;translate:0 0;}
       .fx-stage{position:relative;}
       .fx-stage > .fx-score{top:var(--fx-score-top,0px);}
+      .fx-stage > .fx-shop{padding-top:40px;}   /* the counter's band: 40px, the old photo row's height */
       .fx-score .fx-pts{margin-left:4px;}
       .fx-score .fx-num{display:inline-block;transform-origin:100% 60%;}
       .fx-back{all:unset;align-self:flex-start;cursor:pointer;color:var(--fx-link-color,${C.grey});
@@ -798,17 +799,16 @@
     // The stage (the big-title block) has a lot of space above the title (128px on computers). The shop is taller than
     // the title, so that space shrinks by the difference while the shop is open (never below 32px), and the header
     // keeps as much of its height as it can (the shop is usually taller still, so the rest grows smoothly as before).
-    // The coin counter lines up with the shop's first price button.
+    // The coin counter sits in a 40px band at the top of the shop, above the price buttons.
     function liftStage(row, intro) {
       const pt = parseFloat(getComputedStyle(row).paddingTop) || 0;
+      row.classList.add('fx-stage');                  // first: it gives the shop its band for the counter (CSS)
       const gone = intro.reduce((h, el) => h + el.offsetHeight, 0);
       const lift = Math.max(0, Math.min(shopEl.offsetHeight - gone, pt - 32));
-      row.classList.add('fx-stage');
       row.__fxPad = pt;
-      // level with the first price button (the row is taller than the button, which sits centred in it)
-      const buy = shopEl.querySelector('.fx-buy');
-      const buyTop = buy ? buy.getBoundingClientRect().top - shopEl.getBoundingClientRect().top : 8;
-      row.style.setProperty('--fx-score-top', (pt - lift + buyTop) + 'px');
+      // the counter sits in the band at the top of the shop, above the price buttons (as it sat in the photo's row
+      // above the shop before the photo moved to the nav; level with the first button, it covered its price)
+      row.style.setProperty('--fx-score-top', (pt - lift) + 'px');
       row.getAnimations().forEach(a => a.id === 'fx-lift' && a.cancel());
       const a = own(row.animate([{ paddingTop: pt + 'px' }, { paddingTop: (pt - lift) + 'px' }], { duration: SWAP, delay: FADE, easing: EASE, fill: 'forwards' }));
       a.id = 'fx-lift';
