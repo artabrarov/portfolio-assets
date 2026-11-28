@@ -167,6 +167,7 @@
       .fx-av.fx-swap > .fx-rarity, .fx-av.fx-swap:has(> .fx-score.fx-show) > .fx-rarity{left:calc(100% + 12px);}
       .fx-av.fx-swap:has(> .fx-rarity.fx-show) > .fx-score{opacity:0;}
       .fx-av.fx-nolabel > .fx-rarity{display:none;}
+      .fx-av.fx-terse > .fx-score .fx-pts{display:none;}   /* "10" instead of "10 coins" when even that doesn't fit */
       .fx-score .fx-pts{margin-left:4px;}
       .fx-score .fx-num{display:inline-block;transform-origin:100% 60%;}
       .fx-back{all:unset;align-self:flex-start;cursor:pointer;color:var(--fx-link-color,${C.grey});
@@ -764,6 +765,9 @@
       }
       const room = Math.min(next, innerWidth) - a.right - 12 - 8;   // 12 before the balance, 8 clear of the next item
       const sc = av.querySelector(':scope > .fx-score'), lab = av.querySelector(':scope > .fx-rarity');
+      // the balance first: just the number if "10 coins" doesn't fit (phones; the shop's prices say "coins")
+      av.classList.remove('fx-terse');
+      if (sc && sc.offsetWidth > room) av.classList.add('fx-terse');
       const sw = sc ? sc.offsetWidth : 0;
       const lw = lab && lab.textContent ? (av.classList.remove('fx-nolabel'), lab.scrollWidth) : 0;
       const tight = lw > 0 && sw + 12 + lw > room;
