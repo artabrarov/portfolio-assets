@@ -383,9 +383,10 @@
     !e.closest('.fx-av, .fx-world, [class^="lb-"], [data-framer-name="Button"]');
   const isTile = e => !(e instanceof HTMLImageElement) && Math.abs(e.offsetWidth - e.offsetHeight) <= 2 && !e.querySelector('img') &&
     e.textContent.trim() && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)';
-  // Framer's Avatar layer (an image, or an icon on a tile) in the item's section (the frame with its header, Overview);
-  // a section without one gets the page's own (the Hero's avatar, or the header's Logo Tile: the company logo); failing
-  // those, as before, the nearest small image or filled tile with text
+  // Framer's Avatar or Logo Tile layer (an image, or an icon on a tile) in the item's section (the frame with its header,
+  // Overview: Home's Apron card has a Logo Tile); a section without one gets the page's own (the Hero's avatar, or the
+  // header's Logo Tile: the company logo); failing those, the nearest small image or filled tile with text, and last the
+  // Logo Tile in the sticky Navigation bar (since the big-title headers lost theirs, the only one on those pages)
   const isAvatar = e => e.offsetWidth > 0 && small(e);
   const sectionRoot = el => {
     for (let n = el.parentElement; n && n !== document.body; n = n.parentElement)
@@ -395,9 +396,11 @@
   // the page's own logo: the Logo Tile in its header (the case studies, since their cards lost their logos on
   // Nov 26, 2026), not the one in the sticky Navigation bar, which is hidden at the top of the page
   const PAGE_LOGO = '[data-framer-name="Header Content"] [data-framer-name="Logo Tile"]';
+  const NAV_LOGO = '[data-framer-name="Navigation"] [data-framer-name="Logo Tile"]';
+  const SECTION_LOGO = '[data-framer-name="Avatar"], [data-framer-name="Logo Tile"]';
   function logoOf(el) {
     const sec = sectionRoot(el);
-    const av = sec && [...sec.querySelectorAll('[data-framer-name="Avatar"]')].find(isAvatar) ||
+    const av = sec && [...sec.querySelectorAll(SECTION_LOGO)].find(isAvatar) ||
       [...document.querySelectorAll('[data-framer-name="Hero"] [data-framer-name="Avatar"]')].find(isAvatar) ||
       [...document.querySelectorAll(PAGE_LOGO)].find(isAvatar);
     if (av) return av;
@@ -406,7 +409,7 @@
         [...n.querySelectorAll('div')].find(t => small(t) && isTile(t));
       if (c) return c;
     }
-    return null;
+    return [...document.querySelectorAll(NAV_LOGO)].find(isAvatar) || null;
   }
   // what identifies a logo (the same logo stays put while browsing): an image's address, an Avatar's own markup, or a
   // tile's fill and text
@@ -461,7 +464,7 @@
       });
       const w = src.offsetWidth || SIZE;
       Object.assign(copy.style, { position: 'absolute', inset: 'auto', left: '0', top: '0', margin: '0', width: w + 'px', height: w + 'px',
-        transform: w === SIZE ? 'none' : `scale(${SIZE / w})`, transformOrigin: '0 0' });
+        transform: w === SIZE ? 'none' : `scale(${SIZE / w})`, transformOrigin: '0 0', opacity: '1' });
       d.append(copy);
       document.body.append(d);
       return d;
