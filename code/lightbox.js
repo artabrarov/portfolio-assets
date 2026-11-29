@@ -383,10 +383,11 @@
     !e.closest('.fx-av, .fx-world, [class^="lb-"], [data-framer-name="Button"]');
   const isTile = e => !(e instanceof HTMLImageElement) && Math.abs(e.offsetWidth - e.offsetHeight) <= 2 && !e.querySelector('img') &&
     e.textContent.trim() && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)';
-  // Framer's Avatar or Logo Tile layer (an image, or an icon on a tile) in the item's section (the frame with its header,
-  // Overview: Home's Apron card has a Logo Tile); a section without one gets the page's own (the Hero's avatar, or the
-  // header's Logo Tile: the company logo); failing those, the nearest small image or filled tile with text, and last the
-  // Logo Tile in the sticky Navigation bar (since the big-title headers lost theirs, the only one on those pages)
+  // the page's own logo first: the Logo Tile in the sticky Navigation bar (the case studies and /things), so a page shows
+  // one logo for all its images (Arthur, Nov 29, 2026: /redmadrobot's sections had a different Avatar of their own).
+  // Pages without one (Home, whose nav has the game's photo) use Framer's Avatar or Logo Tile layer in the item's
+  // section (the frame with its header, Overview: Home's cards), then the Hero's avatar or the header's Logo Tile, and
+  // failing those the nearest small image or filled tile with text
   const isAvatar = e => e.offsetWidth > 0 && small(e);
   const sectionRoot = el => {
     for (let n = el.parentElement; n && n !== document.body; n = n.parentElement)
@@ -400,7 +401,8 @@
   const SECTION_LOGO = '[data-framer-name="Avatar"], [data-framer-name="Logo Tile"]';
   function logoOf(el) {
     const sec = sectionRoot(el);
-    const av = sec && [...sec.querySelectorAll(SECTION_LOGO)].find(isAvatar) ||
+    const av = [...document.querySelectorAll(NAV_LOGO)].find(isAvatar) ||
+      sec && [...sec.querySelectorAll(SECTION_LOGO)].find(isAvatar) ||
       [...document.querySelectorAll('[data-framer-name="Hero"] [data-framer-name="Avatar"]')].find(isAvatar) ||
       [...document.querySelectorAll(PAGE_LOGO)].find(isAvatar);
     if (av) return av;
@@ -409,7 +411,7 @@
         [...n.querySelectorAll('div')].find(t => small(t) && isTile(t));
       if (c) return c;
     }
-    return [...document.querySelectorAll(NAV_LOGO)].find(isAvatar) || null;
+    return null;
   }
   // what identifies a logo (the same logo stays put while browsing): an image's address, an Avatar's own markup, or a
   // tile's fill and text
