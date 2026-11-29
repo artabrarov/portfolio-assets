@@ -124,7 +124,13 @@
   function mediaAt(e) {
     if (zoomable(e.target)) return e.target;
     if (!(e.target instanceof Element) || e.target.closest('a, button, input, [role="button"], nav')) return null;
-    return document.elementsFromPoint(e.clientX, e.clientY).find(zoomable) || null;
+    return document.elementsFromPoint(e.clientX, e.clientY).find(zoomable) || thingPhoto(e.target);
+  }
+  // on /things the whole grey frame round a photo opens it, not only the product cut out in its middle
+  function thingPhoto(t) {
+    const f = t.closest('[data-framer-name="Thing"] [data-framer-name="Image"]');
+    const img = f && [...f.querySelectorAll('img')].find(zoomable);
+    return img && frameOf(img) === f ? img : null;
   }
   // a Things card (/things): the photo is a transparent cut-out inset in a grey frame (Thing › Image › Img). The lightbox
   // opens the whole frame, its fill, stroke and the space round the product included, so the product keeps its background
