@@ -4,6 +4,7 @@
     Needs: a frame named "Hero" containing an avatar image of 48px or less, and the footer links frame named "Footer".
     Since the Nov 6, 2026 one-column Home, those frames are called "Header Content" and "Links"; both names work.
     Since Nov 27, 2026 the photo can also sit in the "Navigation" bar; the shop then opens in the header's big-title block.
+    Since Dec 1, 2026 the balance takes the title's place there, the boosts the intro text's, and Mute and Back sit in the nav.
     Runs on the homepage only. The dot grid is the DotGridRepel code component, which reacts to the emojis on its own. */
 (() => {
   if (window.__emojiGame) return;          // run once, even with Framer's page transitions
@@ -33,7 +34,7 @@
     };
     const place = () => document.querySelectorAll('.fx-score').forEach(s => {
       const row = s.parentElement;
-      if (!row || row.classList.contains('fx-av')) return;   // beside the photo in the nav (CSS below)
+      if (!row || row.classList.contains('fx-av') || row.classList.contains('fx-box')) return;   // beside the photo in the nav (CSS below)
       const cs = getComputedStyle(row);
       const pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0;
       const max = playMax(row, pl, pr);
@@ -105,8 +106,8 @@
       button: 'var(--token-772df573-5188-456c-a0aa-cb8aab4df26b,rgb(255,255,255))',
       buttonHover: 'var(--token-152a03bd-74bc-479f-a914-107adfcad8e6,rgb(246,245,242))',
       // the line and shadow are copied from the page's button (--site-btn-*); these are the fallbacks
-      buttonLine: 'inset 0 0 0 var(--site-btn-line-width,0.5px) var(--site-btn-line,var(--token-f682623a-bc5f-4262-bc82-733e13a97122,rgba(0,0,0,.14)))',   // a disabled button: the line without the shadow
-      buttonEdge: 'inset 0 0 0 var(--site-btn-line-width,0.5px) var(--site-btn-line,var(--token-f682623a-bc5f-4262-bc82-733e13a97122,rgba(0,0,0,.14))), var(--site-btn-shadow,0 1px 1px var(--token-6f68cdb7-2c9e-42a8-b3f6-6e9adb0bc672,rgba(114,101,85,.06)), 0 2px 4px var(--token-6f68cdb7-2c9e-42a8-b3f6-6e9adb0bc672,rgba(114,101,85,.06)))',
+      buttonLine: '0 0 0 var(--site-btn-line-width,0.5px) var(--site-btn-line,var(--token-f682623a-bc5f-4262-bc82-733e13a97122,rgba(0,0,0,.14)))',   // a disabled button: the line without the shadow
+      buttonEdge: '0 0 0 var(--site-btn-line-width,0.5px) var(--site-btn-line,var(--token-f682623a-bc5f-4262-bc82-733e13a97122,rgba(0,0,0,.14))), var(--site-btn-shadow,0 1px 1px var(--token-6f68cdb7-2c9e-42a8-b3f6-6e9adb0bc672,rgba(114,101,85,.06)), 0 2px 4px var(--token-6f68cdb7-2c9e-42a8-b3f6-6e9adb0bc672,rgba(114,101,85,.06)))',
     };
     const FAMILY = '"Inter Variable","Inter",sans-serif';
     const font = (role, size, lh, wght) => `font-family:var(--fx-${role}-family,${FAMILY});font-size:var(--fx-${role}-size,${size});` +
@@ -179,7 +180,7 @@
       .fx-shop > .fx-up:first-child{margin-top:8px;}   /* spacing inside the shop, so it collapses with it */
       .fx-game :is([data-framer-name="Hero"],[data-framer-name="Header Content"]) :is([data-framer-name="Footer"],[data-framer-name="Links"]){pointer-events:none !important;}
       .fx-game-full :is([data-framer-name="Hero"],[data-framer-name="Header Content"]) :is([data-framer-name="Footer"],[data-framer-name="Links"]){display:none !important;}
-      .fx-play > :not(.fx-av):not(.fx-shop):not(.fx-score):not(:has(.fx-av)){display:none !important;}
+      .fx-play > :not(.fx-av):not(.fx-shop):not(.fx-box):not(.fx-score):not(:has(.fx-av)){display:none !important;}
       .fx-wide [data-framer-name="Header Content"] > :has(.fx-av){grid-column:span 3 !important;}   /* the game gets three columns (see openShop) */
       .fx-shop{display:flex;flex-direction:column;gap:10px;align-self:stretch;width:100%;max-width:var(--fx-play-max,360px);box-sizing:border-box;
         ${font('small', '15px', '23px', 420)}color:${C.dark};}
@@ -200,9 +201,30 @@
       .fx-buy.fx-cant:hover{background:${C.button};}
       .fx-up-bar{position:absolute;left:0;right:0;bottom:8px;height:4px;border-radius:2px;background:var(--token-f780d393-93b2-4b91-a1c8-3b63f4d21069,rgb(224,221,212));
         clip-path:inset(0 100% 0 0 round 2px);}   /* grows by revealing, so both ends stay round at every length */
-      .fx-float{position:absolute;right:0;top:0;font-size:14px;line-height:20px;
-        font-family:var(--fx-strong-family,${FAMILY});font-weight:var(--fx-strong-weight,700);font-variation-settings:var(--fx-strong-wght,"wght" 700);
-        pointer-events:none;white-space:nowrap;}
+      /* Dec 1, 2026: the game in the big-title header. The balance is the page's Large Title, the boosts stand in
+         for the intro text, and Mute and Back are buttons in the nav's top right, where the switch and Email were. */
+      .fx-box{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:start;align-content:start;row-gap:var(--fx-box-gap,32px);width:100%;flex:none;box-sizing:border-box;}
+      /* two rows, like the header they replace: the balance where the title was, the boosts where the intro text was, so
+         from the second column on Desktop and Tablet (two halves, 16 gap) and full width on Phone */
+      .fx-box > .fx-shop{max-width:none;width:auto;align-self:start;grid-column:2;}
+      /* the rarity label ("Rare · 2.5%", "Welcome back") under the balance, where people look: level with the boosts' first
+         line on Desktop and Tablet, on its own line (always kept, so nothing moves) on Phone */
+      .fx-box > .fx-rarity{position:relative;left:auto;top:auto;grid-column:1;justify-self:start;min-height:var(--fx-small-lh,23px);translate:0 4px;}
+      .fx-box > .fx-rarity.fx-show{translate:0 0;}
+      @media (max-width:809.98px){.fx-box{grid-template-columns:minmax(0,1fr);}.fx-box > .fx-shop{grid-column:1;}.fx-box > .fx-rarity{margin-top:calc(8px - var(--fx-box-gap,32px));}}
+      .fx-box > .fx-shop > .fx-shop-foot{display:none;}
+      .fx-box > .fx-shop > .fx-up:first-child{margin-top:0;}
+      .fx-box > .fx-shop > .fx-up:last-of-type{padding-bottom:0;}
+      .fx-box > .fx-score{position:relative;right:auto;left:auto;height:auto;padding:0;display:block;grid-column:1/-1;justify-self:start;
+        ${font('large', '96px', '109px', 400)}color:var(--fx-large-color,${C.dark});font-variant-numeric:normal;}
+      .fx-box > .fx-score .fx-pts{margin-left:.2em;}
+      .fx-box > .fx-score .fx-num{transform-origin:0 75%;}
+      .fx-actions{position:absolute;display:flex;gap:8px;opacity:0;visibility:hidden;transition:opacity .18s ease-in,visibility 0s .18s;}
+      .fx-playing .fx-actions{opacity:1;visibility:visible;transition:opacity .26s ease-out .18s;}
+      .fx-actions .fx-buy{margin:0;}
+      [data-framer-name="Navigation"] [data-framer-name="Surface"]:has(.fx-av) > :not(.fx-av):not(:has(.fx-av)):not(.fx-actions){transition:opacity .26s ease-out .18s;}
+      .fx-playing [data-framer-name="Navigation"] [data-framer-name="Surface"]:has(.fx-av) > :not(.fx-av):not(:has(.fx-av)):not(.fx-actions){
+        opacity:0 !important;visibility:hidden !important;pointer-events:none !important;transition:opacity .18s ease-in,visibility 0s .18s;}
       @keyframes fx-pop{from{scale:.3}to{scale:1}}
     `;
     document.head.appendChild(css);
@@ -234,19 +256,22 @@
       // Back and Mute look like the links in the page's own footer (Coffee, Sites, Ideas: Paragraph text, Default Grey
       // Underline, Nov 7, 2026), the first one on screen; before that footer they followed a standalone link in the
       // header (a paragraph that is only a link, X · Email · GitHub on Nov 6), still the fallback, then the old footer links
-      const pageLink = [...document.querySelectorAll('footer a, [data-framer-name="Footer Content"] a')].find(a => a.offsetWidth > 0 && !a.closest('[class^="fx-"]'));
-      const ownLink = [...hero.querySelectorAll('p a')].find(a => !a.closest('[class^="fx-"]') && a.closest('p').textContent.trim() === a.textContent.trim());
+      const pageLink = [...document.querySelectorAll('footer a, [data-framer-name="Footer Content"] a')].find(a => a.offsetWidth > 0 && !a.closest('[class^="fx-"]:not(body)'));
+      const ownLink = [...hero.querySelectorAll('p a')].find(a => !a.closest('[class^="fx-"]:not(body)') && a.closest('p').textContent.trim() === a.textContent.trim());
       const link = pageLink || ownLink || footerLink;
       // Since Nov 10, 2026 the header has no Links or Button, so these read the bio (Description), the page's footer
       // links and any visible Button label (View), falling back to the old places
-      const own = sel => [...hero.querySelectorAll(sel)].find(p => !p.closest('[class^="fx-"]'));
-      const label = [...document.querySelectorAll('[data-framer-name="Button"] p')].find(p => p.offsetWidth > 0 && !p.closest('[class^="fx-"]'));
-      const pageDesc = [...document.querySelectorAll('[data-framer-name="Description"] p')].find(p => p.offsetWidth > 0 && !p.closest('[class^="fx-"]'));
+      const own = sel => [...hero.querySelectorAll(sel)].find(p => !p.closest('[class^="fx-"]:not(body)'));
+      const label = [...document.querySelectorAll('[data-framer-name="Button"] p')].find(p => p.offsetWidth > 0 && !p.closest('[class^="fx-"]:not(body)'));
+      const pageDesc = [...document.querySelectorAll('[data-framer-name="Description"] p')].find(p => p.offsetWidth > 0 && !p.closest('[class^="fx-"]:not(body)'));
       // never a Large Title (40px+): /about has no Description, and its header's only paragraph is the page title, so
       // the balance came out at 40px (Nov 28, 2026). A fallback paragraph must be body-sized; else the 15px default.
       const bodySized = el => el && parseFloat(getComputedStyle(el).fontSize) <= 18 ? el : null;
-      const bodyEl = own('[data-framer-name="Description"] p') || pageDesc || bodySized([...hero.querySelectorAll('p')].find(p => !p.closest(':is([data-framer-name="Footer"],[data-framer-name="Links"]),[data-framer-name="Button"],[class^="fx-"]')));
+      const bodyEl = own('[data-framer-name="Description"] p') || pageDesc || bodySized([...hero.querySelectorAll('p')].find(p => !p.closest(':is([data-framer-name="Footer"],[data-framer-name="Links"]),[data-framer-name="Button"],[class^="fx-"]:not(body)')));
       if (bodyEl) copy('body', bodyEl);
+      const large = [...document.querySelectorAll('[data-framer-name="Header"] [data-framer-name="Header Content"] [data-framer-name="Title"] :is(h1,h2,h3,p)')]
+        .filter(p => !p.closest('[class^="fx-"]:not(body)') && parseFloat(getComputedStyle(p).fontSize) >= 28).sort((a, b) => b.offsetWidth - a.offsetWidth)[0];
+      if (large) { copy('large', large); root.setProperty('--fx-large-color', getComputedStyle(large).color); }
       copy('small', footerLink || pageLink);   // the shop's small text: the footer links' size (Paragraph)
       copy('link', link);          // Back and Mute: the link row's own text style
       copy('strong', hero.querySelector('[data-framer-name="Button"] p') || label);   // the Button style
@@ -254,7 +279,7 @@
       // Title (52px serif), so read the style itself (data-styles-preset, as coffee.js) from any text on screen that uses it,
       // and fall back to the header's name only if nothing does
       const TITLE = '[data-styles-preset="JKwDHhFaI"]';
-      const titled = [...document.querySelectorAll(TITLE)].filter(p => !p.closest('[class^="fx-"]'));
+      const titled = [...document.querySelectorAll(TITLE)].filter(p => !p.closest('[class^="fx-"]:not(body)'));
       // No fallback to the header's own title any more: on /lab and /about (no text in the Title style) that is the
       // page's Large Title, and the shop's names came out at 40px (Nov 28, 2026). Without a match the shop keeps the
       // style already read (from Home) or its own 15px default.
@@ -623,10 +648,21 @@
       const t = TIERS[tier];
       labelEl.textContent = `${t.name} · ${pct(odds()[tier])}`;
       labelEl.dataset.tier = tier;
-      labelEl.classList.add('fx-show');                       // stays until the next avatar click
+      labelEl.classList.add('fx-show');                       // stays until a drop after its 2 seconds (retireLabel)
+      labelShown();
       fitBeside(labelEl.parentElement);
     }
-    const hideLabel = () => labelEl && labelEl.classList.remove('fx-show');
+    // a label stays at least 2 seconds, however fast the next drops come (Auto-drop, quick clicks); a newer label replaces
+    // it at once. After that it goes with the next drop, as before.
+    const LABEL_MIN = 2000;
+    let labelAt = -Infinity, labelTimer = 0;
+    const labelShown = () => { clearTimeout(labelTimer); labelTimer = 0; labelAt = performance.now(); };
+    const hideLabel = () => { clearTimeout(labelTimer); labelTimer = 0; if (labelEl) labelEl.classList.remove('fx-show'); };
+    const retireLabel = () => {
+      const left = labelAt + LABEL_MIN - performance.now();
+      if (left <= 0) hideLabel();
+      else if (!labelTimer) labelTimer = setTimeout(hideLabel, left);
+    };
 
     /* points counter — appears on the first drop */
     const POINTS = [1, 5, 25, 100, 1000];
@@ -656,7 +692,7 @@
       scoreEl.innerHTML = `\x3Cspan class="fx-num">${short(score)}\x3C/span>\x3Cspan class="fx-pts">${coinWord(score)}\x3C/span>`;
       numEl = scoreEl.querySelector('.fx-num');
       ptsEl = scoreEl.querySelector('.fx-pts');
-      row.appendChild(scoreEl);
+      if (row) row.appendChild(scoreEl);
     }
     function countTo(to, dur) {
       const from = shown, t0 = performance.now();
@@ -664,8 +700,8 @@
       const tick = now => {
         const k = Math.min(1, (now - t0) / dur), e = 1 - (1 - k) ** 3;
         shown = Math.round(from + (to - from) * e);
-        numEl.textContent = short(shown);
-        ptsEl.textContent = coinWord(shown);
+        const txt = short(shown);
+        if (txt !== numEl.textContent) { numEl.textContent = txt; ptsEl.textContent = coinWord(shown); }
         if (k < 1) tween = requestAnimationFrame(tick);
       };
       tween = requestAnimationFrame(tick);
@@ -682,6 +718,7 @@
           delete labelEl.dataset.tier;
           labelEl.textContent = 'Welcome back';
           labelEl.classList.add('fx-show');
+          labelShown();
           fitBeside(labelEl.parentElement);
         }
       }
@@ -696,27 +733,14 @@
       save();
 
       // bump — bigger for rarer
-      const amp = [1.18, 1.3, 1.45, 1.6, 1.9][tier];
+      const big = !!boxEl && scoreEl.parentElement === boxEl;   // at title size the bump is gentler, the number is already loud
+      const amp = (big ? [1.04, 1.08, 1.12, 1.18, 1.25] : [1.18, 1.3, 1.45, 1.6, 1.9])[tier];
       numEl.animate([{ scale: 1 }, { scale: amp, offset: 0.3 }, { scale: 1 }],
         { duration: 450 + tier * 120, easing: 'cubic-bezier(.3,1.6,.5,1)' });
       if (tier >= 1) numEl.animate([{ color: TIER_INK[tier] }, { color: TIER_INK[tier], offset: 0.6 }, { color: getComputedStyle(scoreEl).color }],
         { duration: 900 + tier * 300 });
       if (tier >= 3) scoreEl.animate([{ rotate: '0deg' }, { rotate: '-6deg' }, { rotate: '5deg' }, { rotate: '-3deg' }, { rotate: '0deg' }],
         { duration: 500 });
-
-      // floating +N
-      const f = document.createElement('span');
-      f.className = 'fx-float';
-      f.textContent = '+' + short(gain);
-      f.style.color = TIER_INK[tier];
-      f.style.fontSize = 12 + tier * 2 + 'px';
-      scoreEl.appendChild(f);
-      const drift = (Math.random() - 0.5) * 16;
-      f.animate([
-        { transform: 'translate(0, 4px) scale(.6)', opacity: 0 },
-        { transform: `translate(${drift * 0.4}px, -14px) scale(1.1)`, opacity: 1, offset: 0.25 },
-        { transform: `translate(${drift}px, -${30 + tier * 6}px) scale(1)`, opacity: 0 },
-      ], { duration: 900 + tier * 150, easing: 'cubic-bezier(.2,.7,.3,1)' }).finished.then(() => f.remove());
     }
 
     /* ───── shop: power-ups that appear under the avatar after the first drop ───── */
@@ -757,7 +781,71 @@
     }
     const putShop = (col, anchor) => { if (anchor) anchor.after(shopEl); else col.appendChild(shopEl); };
     const inNav = av => !!av.closest('[data-framer-name="Navigation"]');
-    const scoreHome = (av, col) => inNav(av) ? av : col;
+    const scoreHome = (av, col) => inNav(av) ? null : col;   // in the nav layout the balance lives in the box, only while playing
+    let boxEl = null, actionsEl = null;
+    const boxLabel = document.createElement('span');          // one label for every breakpoint's photo, in the box
+    boxLabel.className = 'fx-rarity';
+    const setMute = on => { soundOn = on; paintMute(); saveNow(); if (on) chime(2); };
+    function paintMute() {
+      document.querySelectorAll('.fx-mute').forEach(m => { m.textContent = soundOn ? 'Mute' : 'Unmute'; });
+      if (!actionsEl) return;
+      actionsEl.querySelector('.fx-act-mute').textContent = soundOn ? 'Mute' : 'Unmute';   // left of Back, so Back never moves
+    }
+    function mountActions(av) {
+      const surf = av.closest('[data-framer-name="Surface"]') || av.closest('[data-framer-name="Navigation"]');
+      if (!surf) return;
+      if (!actionsEl) {
+        actionsEl = document.createElement('div');
+        actionsEl.className = 'fx-actions';
+        actionsEl.innerHTML = '\x3Cbutton class="fx-buy fx-act-mute" type="button">\x3C/button>\x3Cbutton class="fx-buy fx-act-back" type="button">Back to portfolio\x3C/button>';
+        actionsEl.querySelector('.fx-act-back').addEventListener('click', closeGame);
+        actionsEl.querySelector('.fx-act-mute').addEventListener('click', () => setMute(!soundOn));
+      }
+      if (actionsEl.parentElement !== surf) surf.appendChild(actionsEl);
+      paintMute();
+      const s = surf.getBoundingClientRect(), a = av.getBoundingClientRect();
+      actionsEl.style.right = (a.left - s.left - surf.clientLeft) + 'px';   // the photo's own inset, mirrored
+      actionsEl.style.top = (a.top - s.top - surf.clientTop) + 'px';
+    }
+    // the box is as tall as the header text it replaces (so the page below doesn't move), or taller if it needs to be
+    function sizeBox(row, intro) {
+      // from the title's bottom to the intro's first line (Home); /lab and /about have no intro, so Home's distances
+      const lines = [...row.querySelectorAll('p,h1,h2,h3')].filter(e => e.offsetHeight && !e.closest('.fx-box'));
+      const title = lines.find(e => parseFloat(getComputedStyle(e).fontSize) >= 28);
+      const t = title && title.getBoundingClientRect();
+      const below = t ? lines.map(e => e.getBoundingClientRect().top - t.bottom).filter(d => d > 0) : [];
+      const tablet = matchMedia('(min-width:810px) and (max-width:1199.98px)').matches;
+      boxEl.style.setProperty('--fx-box-gap', (below.length ? Math.min(...below) : tablet ? 48 : 32) + 'px');
+      boxEl.style.height = 'auto';
+      const natural = boxEl.offsetHeight;
+      const shownIntro = intro.filter(c => getComputedStyle(c).position !== 'absolute' && c.offsetHeight);
+      const g = parseFloat(getComputedStyle(row).rowGap) || 0;
+      const h = shownIntro.reduce((t, c) => t + c.offsetHeight, 0) + g * Math.max(0, shownIntro.length - 1);
+      boxEl.style.height = natural >= h ? 'auto' : h + 'px';   // auto: room for Auto-drop's progress line when it appears
+    }
+    function mountBox(row) {
+      if (!boxEl) { boxEl = document.createElement('div'); boxEl.className = 'fx-box'; }
+      boxEl.append(scoreEl, boxLabel, shopEl);
+      row.appendChild(boxEl);
+      scoreEl.removeAttribute('style');
+    }
+    let boxTimer = 0;
+    function refitBox() {
+      const av = visibleAvatar();
+      if (!playing || !boxEl || !av) return;
+      const { col: row, anchor } = slotOf(av);
+      if (anchor) return;
+      if (boxEl.parentElement !== row) { document.querySelectorAll('.fx-play').forEach(c => c.classList.remove('fx-play')); mountBox(row); }
+      unfreeze();                                       // its width from before the resize would wrap it differently
+      row.classList.remove('fx-play');                  // the hidden text is shown for the measuring only
+      syncFramerStyles();
+      sizeBox(row, introOf(row, null));
+      row.classList.add('fx-play');
+      mountActions(av);
+      fitBeside(av);
+    }
+    // and once more when the resize has settled: Framer swaps text sizes a moment after the width changes
+    addEventListener('resize', () => { clearTimeout(boxTimer); boxTimer = setTimeout(() => { refitBox(); boxTimer = setTimeout(refitBox, 300); }, 60); });
     // the rarity label sits after the balance, so it needs the balance's width
     // and whether the balance and the label fit before the next thing in the nav
     function fitBeside(av) {
@@ -768,6 +856,7 @@
       let next = Infinity;
       for (const el of surf.querySelectorAll('*')) {
         if (el === av || av.contains(el) || el.contains(av) || !el.offsetWidth) continue;
+        if (playing ? !el.closest('.fx-actions') : el.closest('.fx-actions')) continue;   // in the game only Back and Mute are there
         const r = el.getBoundingClientRect();
         if (r.left >= a.right && r.top < a.bottom && r.bottom > a.top) next = Math.min(next, r.left);
       }
@@ -802,10 +891,10 @@
         shopEl.querySelectorAll('.fx-up').forEach(r => r.querySelector('.fx-buy').addEventListener('click', () => buy(r.dataset.k, r)));
         shopEl.querySelector('.fx-back:not(.fx-mute)').addEventListener('click', closeGame);
         const mute = shopEl.querySelector('.fx-mute');
-        mute.addEventListener('click', () => { soundOn = !soundOn; mute.textContent = soundOn ? 'Mute' : 'Unmute'; saveNow(); if (soundOn) chime(2); });
+        mute.addEventListener('click', () => setMute(!soundOn));
         mute.textContent = soundOn ? 'Mute' : 'Unmute';
       }
-      if (playing && !shopEl.isConnected) { const s = slotOf(avatar); putShop(s.col, s.anchor); s.col.classList.add('fx-play'); }  // Framer re-rendered the row
+      if (playing && !shopEl.isConnected) { const s = slotOf(avatar); if (s.anchor) putShop(s.col, s.anchor); else { mountBox(s.col); sizeBox(s.col, introOf(s.col, null)); mountActions(avatar); } s.col.classList.add('fx-play'); }  // Framer re-rendered the row
     }
     let avatarEl = null;
     /* layout swaps: fade out → heights swap in one motion → fade in (no jumps, no down-then-up) */
@@ -819,17 +908,20 @@
       a.effect && a.effect.target && a.effect.target.getAnimations().forEach(x => !mine.has(x) && x.persist && x.persist());
       return a;
     };
+    // the padding folds too: the intro's 32px on Tablet and Phone stayed open to the end, then snapped shut (Dec 1, 2026)
+    const padOf = el => { const c = getComputedStyle(el); return { paddingTop: c.paddingTop, paddingBottom: c.paddingBottom }; };
+    const NOPAD = { paddingTop: '0px', paddingBottom: '0px' };
     function shrink(el, delay) {
       const h = el.offsetHeight, g = gapOf(el);
       // clip only while the height closes, not during the fade before it (delay): clipping from the click cut off the
       // Work · Lab · About switch's ring, its top and bottom lines, for the whole fade (Nov 16, 2026)
-      return own(el.animate([{ height: h + 'px', marginTop: '0px', overflow: 'hidden' }, { height: '0px', marginTop: -g + 'px', overflow: 'hidden' }],
+      return own(el.animate([{ height: h + 'px', marginTop: '0px', overflow: 'hidden', ...padOf(el) }, { height: '0px', marginTop: -g + 'px', overflow: 'hidden', ...NOPAD }],
         { duration: SWAP, delay, easing: EASE, fill: 'forwards' })).finished;
     }
     function grow(el, delay) {
       const h = el.offsetHeight, g = gapOf(el);
       el.style.overflow = 'hidden';
-      return own(el.animate([{ height: '0px', marginTop: -g + 'px' }, { height: h + 'px', marginTop: '0px' }],
+      return own(el.animate([{ height: '0px', marginTop: -g + 'px', ...NOPAD }, { height: h + 'px', marginTop: '0px', ...padOf(el) }],
         { duration: SWAP, delay, easing: EASE, fill: 'backwards' })).finished.then(() => { el.style.overflow = ''; });
     }
     const fadeOut = (el, delay = 0) => own(el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, delay, easing: 'ease-in', fill: 'forwards' }));
@@ -841,7 +933,7 @@
     };
     // Framer renders one Hero per breakpoint — always work with the avatar that is actually on screen
     const visibleAvatar = () => [...document.querySelectorAll('.fx-av')].find(a => a.offsetWidth > 0) || avatarEl;
-    const introOf = (row, anchor) => [...row.children].filter(c => c !== anchor && c !== shopEl && !c.classList.contains('fx-score'));
+    const introOf = (row, anchor) => [...row.children].filter(c => c !== anchor && c !== shopEl && c !== boxEl && !c.classList.contains('fx-score'));
 
     // the play column is three grid columns wide (.fx-wide); the intro keeps the width it had, so its text never reflows
     let frozen = [];
@@ -874,20 +966,23 @@
       // 1) intro + footer links fade out
       [...intro, foot].filter(Boolean).forEach(el => fadeOut(el));
       // 2) intro and footer close while the shop opens — one continuous height change
-      putShop(row, anchor);
-      const home = scoreHome(avatarEl, row);
-      if (scoreEl && scoreEl.parentElement !== home) home.appendChild(scoreEl);   // found before the header was drawn
+      if (anchor) {
+        putShop(row, anchor);
+        if (scoreEl && scoreEl.parentElement !== row) row.appendChild(scoreEl);   // found before the header was drawn
+      } else { mountBox(row); mountActions(avatarEl); }
       fitBeside(avatarEl);
-      settle(shopEl);                                   // clear anything left from a previous close
+      const panel = anchor ? shopEl : boxEl;
+      settle(shopEl); settle(panel);                    // clear anything left from a previous close
       updateShop();
+      if (!anchor) sizeBox(row, intro);
       if (!anchor) liftStage(row, intro);
       if (game.auto) startAuto();                       // saved auto-drop picks up again
       intro.forEach(c => shrink(c, FADE).then(() => { if (playing) row.classList.add('fx-play'); settle(c); }));
       if (foot) shrink(foot, FADE).then(() => { if (playing) document.body.classList.add('fx-game-full'); settle(foot); });
-      grow(shopEl, FADE);
+      grow(panel, FADE);
       // 3) shop content fades in as it lands
-      shopEl.querySelectorAll('.fx-up, .fx-shop-foot').forEach((r, i) => r.animate(
-        [{ opacity: 0, translate: '0 8px' }, { opacity: 1, translate: '0 0' }],
+      [...(anchor ? [] : [scoreEl, boxLabel]), ...shopEl.querySelectorAll('.fx-up, .fx-shop-foot')].forEach((r, i) => r.animate(
+        [{ opacity: 0, translate: '0 8px' }, r === boxLabel && !r.classList.contains('fx-show') ? { opacity: 0 } : { opacity: 1, translate: '0 0' }],
         { duration: 380, delay: FADE + SWAP - 160 + i * 70, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
     }
     // leave the game: fold it away, clear the pile, stop auto-drop, bring the intro back (coins and levels are kept)
@@ -915,15 +1010,16 @@
 
       avatarEl = visibleAvatar();
       const { col: row, anchor } = slotOf(avatarEl);
+      const panel = anchor ? shopEl : boxEl;
       // 1) shop content fades out, and only then does the column go back to two grid columns
-      fadeOut(shopEl);
+      fadeOut(panel);
       clearTimeout(narrowTimer);
       narrowTimer = setTimeout(() => { if (!playing) document.body.classList.remove('fx-wide'); }, FADE);
       // 2) shop closes while the intro and footer links reopen (still invisible)
       document.querySelectorAll('.fx-play').forEach(c => c.classList.remove('fx-play'));   // every breakpoint's copy
       document.body.classList.remove('fx-game-full');
       const intro = introOf(row, anchor), foot = footerOf();
-      shrink(shopEl, FADE).then(() => { if (!playing) { settle(shopEl); shopEl.remove(); } });   // reset while still in the page
+      shrink(panel, FADE).then(() => { if (!playing) { settle(panel); panel.remove(); } });   // reset while still in the page
       if (!anchor) dropStage(row);
       [...intro, foot].filter(Boolean).forEach((el, i) => {
         grow(el, FADE);
@@ -949,6 +1045,8 @@
       world.querySelectorAll('.fx-body').forEach(el => el.remove());
       if (scoreEl) scoreEl.classList.remove('fx-show');
       if (shopEl) { settle(shopEl); shopEl.remove(); }
+      if (boxEl) { settle(boxEl); boxEl.remove(); }
+      if (actionsEl) actionsEl.remove();
       document.querySelectorAll('.fx-play').forEach(c => c.classList.remove('fx-play'));
       document.querySelectorAll('.fx-stage').forEach(resetStage);
       clearTimeout(narrowTimer);
@@ -985,13 +1083,6 @@
       saveNow();
       btn.animate([{ scale: 1 }, { scale: 1.15, offset: 0.35 }, { scale: 1 }], { duration: 450, easing: 'cubic-bezier(.3,1.6,.5,1)' });
       row.querySelector('.fx-up-lvl').animate([{ opacity: 0, scale: .4 }, { opacity: 1, scale: 1 }], { duration: 400, easing: 'cubic-bezier(.3,1.6,.5,1)' });
-      const f = document.createElement('span');
-      f.className = 'fx-float';
-      f.textContent = '−' + short(cost);
-      f.style.color = C.grey;
-      scoreEl.appendChild(f);
-      f.animate([{ transform: 'translate(0,0)', opacity: 1 }, { transform: 'translate(0,22px)', opacity: 0 }],
-        { duration: 800, easing: 'cubic-bezier(.2,.7,.3,1)' }).finished.then(() => f.remove());
     }
 
     /* auto-drop loop */
@@ -1012,7 +1103,7 @@
     function drop(e, auto) {
       if (auto) { const v = visibleAvatar(); if (v && v.__fx) ({ av: avatarEl, face: faceEl, setFace: setFaceFn, label: labelEl } = v.__fx); }
       if (!avatarEl || !faceEl) return;
-      hideLabel();                                             // label always refers to the latest drop
+      retireLabel();                                           // the label refers to a recent drop: 2 seconds at least
       const r = avatarEl.getBoundingClientRect();
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       const b = spawn(faceEl.textContent, cx, cy, e || undefined);
@@ -1062,13 +1153,12 @@
       const face = document.createElement('span');
       face.className = 'fx-av-emoji';
       av.appendChild(face);
-      const label = document.createElement('span');
-      label.className = 'fx-rarity';
-      av.appendChild(label);
+      const label = inNav(av) ? boxLabel : document.createElement('span');
+      if (label !== boxLabel) { label.className = 'fx-rarity'; av.appendChild(label); }
       labelEl = label;
       const { col } = slotOf(av);
       if (!scoreEl) { mountScore(scoreHome(av, col)); if (scoreSize) scoreSize.observe(scoreEl); }
-      else if (!scoreEl.isConnected || (inNav(av) && scoreEl.parentElement !== av)) scoreHome(av, col).appendChild(scoreEl);   // Framer re-rendered the row or swapped the photo
+      else if (!inNav(av) && !scoreEl.isConnected) col.appendChild(scoreEl);   // Framer re-rendered the row or swapped the photo
       requestAnimationFrame(() => fitBeside(av));
       const setFace = char => {
         face.textContent = char;
