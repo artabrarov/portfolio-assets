@@ -203,19 +203,20 @@
         clip-path:inset(0 100% 0 0 round 2px);}   /* grows by revealing, so both ends stay round at every length */
       /* Dec 1, 2026: the game in the big-title header. The balance is the page's Large Title, the boosts stand in
          for the intro text, and Mute and Back are buttons in the nav's top right, where the switch and Email were. */
-      .fx-box{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:start;align-content:start;row-gap:var(--fx-box-gap,32px);width:100%;flex:none;box-sizing:border-box;}
+      .fx-box{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:start;align-content:start;row-gap:var(--fx-box-gap,32px);width:100%;flex:none;box-sizing:border-box;
+        grid-column:1/-1;padding-top:var(--fx-box-top,0px);}   /* the whole header grid's width; its top as far down as the big title (Dec 5, 2026) */
       /* two rows, like the header they replace: the balance where the title was, the boosts where the intro text was, so
          from the second column on Desktop and Tablet (two halves, 16 gap) and full width on Phone */
-      .fx-box > .fx-shop{max-width:none;width:auto;align-self:start;grid-column:2;}
+      .fx-box > .fx-shop{max-width:none;width:auto;align-self:start;grid-column:2;grid-row:1/span 2;}
       /* the rarity label ("Rare · 2.5%", "Welcome back") under the balance, where people look: level with the boosts' first
          line on Desktop and Tablet, on its own line (always kept, so nothing moves) on Phone */
-      .fx-box > .fx-rarity{position:relative;left:auto;top:auto;grid-column:1;justify-self:start;min-height:var(--fx-small-lh,23px);translate:0 4px;}
+      .fx-box > .fx-rarity{position:relative;left:auto;top:auto;grid-column:1;grid-row:2;margin-top:calc(8px - var(--fx-box-gap,32px));justify-self:start;min-height:var(--fx-small-lh,23px);translate:0 4px;}
       .fx-box > .fx-rarity.fx-show{translate:0 0;}
-      @media (max-width:809.98px){.fx-box{grid-template-columns:minmax(0,1fr);}.fx-box > .fx-shop{grid-column:1;}.fx-box > .fx-rarity{margin-top:calc(8px - var(--fx-box-gap,32px));}}
+      @media (max-width:809.98px){.fx-box{grid-template-columns:minmax(0,1fr);}.fx-box > .fx-shop{grid-column:1;grid-row:3;}}
       .fx-box > .fx-shop > .fx-shop-foot{display:none;}
       .fx-box > .fx-shop > .fx-up:first-child{margin-top:0;}
       .fx-box > .fx-shop > .fx-up:last-of-type{padding-bottom:0;}
-      .fx-box > .fx-score{position:relative;right:auto;left:auto;height:auto;padding:0;display:block;grid-column:1/-1;justify-self:start;
+      .fx-box > .fx-score{position:relative;right:auto;left:auto;height:auto;padding:0;display:block;grid-column:1;grid-row:1;justify-self:start;
         ${font('large', '96px', '109px', 400)}color:var(--fx-large-color,${C.dark});font-variant-numeric:normal;}
       .fx-box > .fx-score .fx-pts{margin-left:.2em;}
       .fx-box > .fx-score .fx-num{transform-origin:0 75%;}
@@ -269,7 +270,8 @@
       const bodySized = el => el && parseFloat(getComputedStyle(el).fontSize) <= 18 ? el : null;
       const bodyEl = own('[data-framer-name="Description"] p') || pageDesc || bodySized([...hero.querySelectorAll('p')].find(p => !p.closest(':is([data-framer-name="Footer"],[data-framer-name="Links"]),[data-framer-name="Button"],[class^="fx-"]:not(body)')));
       if (bodyEl) copy('body', bodyEl);
-      const large = [...document.querySelectorAll('[data-framer-name="Header"] [data-framer-name="Header Content"] [data-framer-name="Title"] :is(h1,h2,h3,p)')]
+      // any big text in the header, not only a layer named Title: since Dec 5, 2026 Home's "Work" is an unnamed frame
+      const large = [...document.querySelectorAll('[data-framer-name="Header"] [data-framer-name="Header Content"] :is(h1,h2,h3,p)')]
         .filter(p => !p.closest('[class^="fx-"]:not(body)') && parseFloat(getComputedStyle(p).fontSize) >= 28).sort((a, b) => b.offsetWidth - a.offsetWidth)[0];
       if (large) { copy('large', large); root.setProperty('--fx-large-color', getComputedStyle(large).color); }
       copy('small', footerLink || pageLink);   // the shop's small text: the footer links' size (Paragraph)
@@ -816,6 +818,9 @@
       const below = t ? lines.map(e => e.getBoundingClientRect().top - t.bottom).filter(d => d > 0) : [];
       const tablet = matchMedia('(min-width:810px) and (max-width:1199.98px)').matches;
       boxEl.style.setProperty('--fx-box-gap', (below.length ? Math.min(...below) : tablet ? 48 : 32) + 'px');
+      // the balance stands where the big title stood: the box starts as far below the header's top as the title did
+      const pt = parseFloat(getComputedStyle(row).paddingTop) || 0;
+      boxEl.style.setProperty('--fx-box-top', (t ? Math.max(0, t.top - row.getBoundingClientRect().top - pt) : 0) + 'px');
       boxEl.style.height = 'auto';
       const natural = boxEl.offsetHeight;
       const shownIntro = intro.filter(c => getComputedStyle(c).position !== 'absolute' && c.offsetHeight);
