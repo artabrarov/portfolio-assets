@@ -58,8 +58,20 @@
       { name: 'Epic',      p: 0.0045, pool: ['🔮','🍇','👾','💜','😈','☂️'] },                               // purple
       { name: 'Legendary', p: 0.0005, pool: ['🦄','🐉','🦖','👽','🪐','🧞','💍'] },   // mythical & cool
     ];
+    // Christmas mode (Dec 6, 2026, at Arthur's request): the same five tiers, drawn from Christmas pools instead; the
+    // snowflake button in the nav switches it, and while playing in it snow falls and piles up along the bottom (see snow)
+    const POOLS = {
+      classic: TIERS.map(t => t.pool),
+      xmas: [
+        ['🎄','🎁','⛄','❄️','🔔','🧦','🍪','🕯️'],     // trees, presents, snowmen
+        ['🦌','🧣','🧤','🍬','🎀','🥛'],
+        ['🛷','⛸️','🎿','🏔️'],
+        ['🤶','🌟','🎆'],
+        ['🎅','🧑‍🎄'],                                  // Santa is the legendary one
+      ],
+    };
     const tierOf = new Map();
-    TIERS.forEach((t, i) => t.pool.forEach(e => tierOf.set(e, i)));
+    Object.values(POOLS).forEach(m => m.forEach((pool, i) => pool.forEach(e => tierOf.set(e, i))));
     const fromTier = (i, not) => { const p = TIERS[i].pool; let e; do e = p[Math.random() * p.length | 0]; while (e === not && p.length > 1); return e; };
 
     /* clicker state */
@@ -69,6 +81,9 @@
     const saved = (() => { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { return {}; } })();
     const lvlOf = v => Math.max(0, Math.min(10, v | 0));
     game.auto = lvlOf(saved.auto); game.luck = lvlOf(saved.luck);
+    let mode = saved.mode === 'xmas' ? 'xmas' : 'classic';
+    const usePools = () => TIERS.forEach((t, i) => { t.pool = POOLS[mode][i]; });
+    usePools();
     const returning = (saved.coins | 0) > 0 || game.auto > 0 || game.luck > 0;
     const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const TOUCH = matchMedia('(hover: none)').matches;
@@ -231,8 +246,8 @@
       .fx-actions .fx-buy{margin:0;}
       .fx-bio-off{display:none !important;}
       .fx-stage{row-gap:0 !important;}   /* while playing, the header grid has no row gap: see holdGaps */   /* Home's bio section, while playing (see bioOf) */
-      .fx-actions .fx-act-mute{width:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;}   /* a square icon button */
-      .fx-actions .fx-act-mute svg{display:block;flex:none;}
+      .fx-actions :is(.fx-act-mute,.fx-act-mode){width:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;}   /* a square icon button */
+      .fx-actions :is(.fx-act-mute,.fx-act-mode) svg{display:block;flex:none;}
       [data-framer-name="Navigation"] [data-framer-name="Surface"]:has(.fx-av) > :not(.fx-av):not(:has(.fx-av)):not(.fx-actions){transition:opacity .26s ease-out .18s;}
       .fx-playing [data-framer-name="Navigation"] [data-framer-name="Surface"]:has(.fx-av) > :not(.fx-av):not(:has(.fx-av)):not(.fx-actions){
         opacity:0 !important;visibility:hidden !important;pointer-events:none !important;transition:opacity .18s ease-in,visibility 0s .18s;}
@@ -349,6 +364,128 @@
     window.__fxEmoji = bodies;   // read by the dot grid
     let W = innerWidth, H = innerHeight;
     addEventListener('resize', () => { W = innerWidth; H = innerHeight; });
+
+    /* Christmas mode's snow: flakes drift down over the page and gather along the bottom of the screen in a drift that
+       grows as they land; the emojis rest on top of it. White 10 with a Grey 20 edge, like the site's surfaces and lines,
+       so it shows on the white surfaces as well as the page. It melts away when the game closes or the mode is switched. */
+    const snow = document.createElement('canvas');
+    snow.dataset.fx = 'snow';
+    Object.assign(snow.style, { position: 'absolute', inset: '0', width: '100%', height: '100%' });
+    world.prepend(snow);                         // behind the emojis
+    const sctx = snow.getContext('2d');
+    const COL = 6;                               // px per column of the drift
+    const pileMax = () => Math.min(120, H * 0.14);
+    let flakes = [], pile = new Float32Array(0), snowing = false, snowRaf = 0, snowLast = 0, wokeAt = 0, SC = null;
+    function sizeSnow() {
+      const dpr = devicePixelRatio || 1;
+      snow.width = innerWidth * dpr; snow.height = innerHeight * dpr;
+      sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.ceil(innerWidth / COL) + 2;
+      if (n !== pile.length) { const p = new Float32Array(n); p.set(pile.subarray(0, Math.min(n, pile.length))); pile = p; }
+    }
+    sizeSnow();
+    addEventListener('resize', sizeSnow);
+    const flakeCount = () => Math.round(Math.min(220, W * H / 7000));
+    const newFlake = (f, top) => Object.assign(f || {}, {
+      x: Math.random() * W, y: top ? -8 - Math.random() * 60 : Math.random() * H * 0.9,
+      r: 2.5 + Math.random() ** 2 * 5, rot: Math.random() * 1.05, spin: (Math.random() - 0.5) * 1.2, ph: Math.random() * 6.28, sw: 8 + Math.random() * 26,
+    });
+    // the drift's height at x, between its columns
+    function pileAt(x) {
+      if (!pile.length) return 0;
+      const i = Math.max(0, Math.min(pile.length - 1.001, x / COL)), k = i | 0, t = i - k;
+      return pile[k] + (pile[k + 1] - pile[k]) * t;
+    }
+    function deposit(f) {
+      const c = Math.round(f.x / COL), max = pileMax(), amt = f.r * 2.6;
+      [[-2, .2], [-1, .6], [0, 1], [1, .6], [2, .2]].forEach(([o, w]) => {
+        const j = c + o;
+        if (j >= 0 && j < pile.length) pile[j] = Math.min(max, pile[j] + amt * w * (0.6 + Math.random() * 0.8));
+      });
+    }
+    function settlePile() {                       // snow slides off anything steeper than about 1 in 4, then softens into a drift
+      for (let pass = 0; pass < 3; pass++) for (let i = 0; i < pile.length - 1; i++) {
+        const d = pile[i] - pile[i + 1], lim = COL * 0.25;
+        if (Math.abs(d) > lim) { const m = (Math.abs(d) - lim) / 2 * Math.sign(d); pile[i] -= m; pile[i + 1] += m; }
+      }
+      let prev = pile[0];
+      for (let i = 1; i < pile.length - 1; i++) { const c = pile[i]; pile[i] = c * 0.8 + (prev + pile[i + 1]) * 0.1; prev = c; }
+    }
+    function drawSnow() {
+      sctx.clearRect(0, 0, W, H);
+      if (!SC) return;
+      if (pile.some(h => h > 0.2)) {
+        sctx.beginPath();
+        sctx.moveTo(-COL, H - pile[0]);
+        for (let i = 0; i < pile.length - 1; i++) {   // smooth, through the midpoints
+          const x = i * COL, mx = x + COL / 2, my = H - (pile[i] + pile[i + 1]) / 2;
+          sctx.quadraticCurveTo(x, H - pile[i], mx, my);
+        }
+        sctx.lineTo(W + COL, H - pile[pile.length - 1]);
+        sctx.lineTo(W + COL, H + 2); sctx.lineTo(-COL, H + 2); sctx.closePath();
+        sctx.fillStyle = SC.fill; sctx.fill();
+        sctx.strokeStyle = '#9cc3ff'; sctx.lineWidth = 1; sctx.stroke();
+      }
+      // the flakes are the game's Rare blues (light #9cc3ff, edged in #2f6fe0), so they show on the white surfaces
+      // (Arthur, Dec 6, 2026: "snowflakes should probably be blue to be visible over the white bg")
+      // each flake is drawn as a snowflake: six arms, the bigger ones with a pair of branches on each arm, slowly turning
+      // (Arthur, Dec 6, 2026: "can snow be actual snowflakes?"; they were round dots before)
+      sctx.strokeStyle = 'rgba(47,111,224,.6)'; sctx.lineCap = 'round';
+      sctx.beginPath();
+      for (const f of flakes) {
+        const r = f.r, b = r * 0.38;
+        for (let k = 0; k < 6; k++) {
+          const a = f.rot + k * 1.0472, cx = Math.cos(a), sy = Math.sin(a);
+          sctx.moveTo(f.x, f.y); sctx.lineTo(f.x + cx * r, f.y + sy * r);
+          if (r > 3.5) {                                          // a V of branches 60% along the arm
+            const mx = f.x + cx * r * 0.6, my = f.y + sy * r * 0.6;
+            for (const t of [-0.75, 0.75]) { const c = Math.cos(a + t), d = Math.sin(a + t); sctx.moveTo(mx, my); sctx.lineTo(mx + c * b, my + d * b); }
+          }
+        }
+      }
+      sctx.lineWidth = 1; sctx.stroke();
+    }
+    function snowFrame(now) {
+      const dt = Math.min(0.05, (now - snowLast) / 1000); snowLast = now;
+      const target = snowing ? flakeCount() : 0;
+      // the first flakes are spread over a screen's height above the top, so they come in as a steady stream rather than
+      // one wave followed by a gap (Arthur, Dec 6, 2026: "it currently falls in batches")
+      while (flakes.length < target) { const f = newFlake(null, true); f.y = -8 - Math.random() * H; flakes.push(f); }
+      let grew = false;
+      for (let i = flakes.length - 1; i >= 0; i--) {
+        const f = flakes[i];
+        f.ph += dt * 1.2; f.rot += f.spin * dt;
+        f.y += (22 + f.r * 8) * dt;
+        f.x += Math.sin(f.ph) * f.sw * dt;
+        if (f.x < -6) f.x += W + 12; else if (f.x > W + 6) f.x -= W + 12;
+        if (f.y + f.r * 0.5 >= H - pileAt(f.x)) {
+          if (snowing) { deposit(f); grew = true; }
+          if (flakes.length <= target) newFlake(f, true); else flakes.splice(i, 1);
+        }
+      }
+      if (grew) settlePile();
+      if (!snowing) for (let i = 0; i < pile.length; i++) pile[i] = Math.max(0, pile[i] * Math.pow(0.04, dt) - 20 * dt);   // melts in about a second
+      if (!snowing && flakes.length) flakes.splice(0, Math.ceil(flakes.length * dt * 2.5));   // what's still in the air thins out
+      drawSnow();
+      if (bodies.length && now - wokeAt > 200) { wokeAt = now; wake(); }   // the emojis ride up on the drift (or down as it melts)
+      const busy = snowing || flakes.length || pile.some(h => h > 0.2);
+      if (busy) snowRaf = requestAnimationFrame(snowFrame);
+      else { snowRaf = 0; pile.fill(0); sctx.clearRect(0, 0, W, H); }
+    }
+    function startSnow() {
+      if (REDUCED) return;
+      const cs = getComputedStyle(document.body), v = (n, f) => cs.getPropertyValue(n).trim() || f;
+      SC = { fill: v('--token-772df573-5188-456c-a0aa-cb8aab4df26b', 'rgb(255,255,255)'),     // White 10
+             edge: v('--token-f780d393-93b2-4b91-a1c8-3b63f4d21069', 'rgb(224,221,212)') };   // Grey 20
+      snowing = true;
+      syncMusic();
+      if (!snowRaf) { snowLast = performance.now(); snowRaf = requestAnimationFrame(snowFrame); }
+    }
+    function stopSnow(now) {
+      snowing = false;
+      syncMusic();
+      if (now) { flakes = []; pile.fill(0); sctx.clearRect(0, 0, W, H); if (snowRaf) cancelAnimationFrame(snowRaf); snowRaf = 0; }
+    }
 
     /* pointer tracking for throws */
     const ptr = { x: 0, y: 0, vx: 0, vy: 0, t: 0 };
@@ -636,6 +773,67 @@
     }
 
     let audio = null;
+    /* Christmas mode's music: Jingle Bells (James Lord Pierpont, 1857, public domain), played here as a soft music box
+       with a quiet bass, looping while it snows and sound is on (Dec 6, 2026, at Arthur's request) */
+    const N = { C3: 130.8, D3: 146.8, F3: 174.6, G3: 196, C5: 523.3, D5: 587.3, E5: 659.3, F5: 698.5, G5: 784 };
+    const JB_LINE = [['E5',1],['E5',1],['E5',2],['E5',1],['E5',1],['E5',2],['E5',1],['G5',1],['C5',1.5],['D5',.5],['E5',4]];
+    const JB_TUNE = [...JB_LINE,
+      ['F5',1],['F5',1],['F5',1.5],['F5',.5],['F5',1],['E5',1],['E5',1],['E5',.5],['E5',.5],['E5',1],['D5',1],['D5',1],['E5',1],['D5',2],['G5',2],
+      ...JB_LINE,
+      ['F5',1],['F5',1],['F5',1.5],['F5',.5],['F5',1],['E5',1],['E5',1],['E5',.5],['E5',.5],['G5',1],['G5',1],['F5',1],['D5',1],['C5',4],
+      [null, 4]];                                          // a bar's rest before it starts again
+    const JB_BASS = 'C3 C3 C3 C3 F3 C3 D3 G3 C3 C3 C3 C3 F3 C3 G3 C3 -'.split(' ');   // one note a bar
+    const BEAT = 0.28;
+    let music = null;
+    function tone(out, f, at, dur, type, vol) {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(vol, at + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      o.connect(g).connect(out);
+      o.start(at); o.stop(at + dur + 0.05);
+    }
+    function startMusic() {
+      if (music) return;
+      try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { return; }
+      if (audio.state === 'suspended') audio.resume();
+      const out = audio.createGain();
+      out.gain.setValueAtTime(0, audio.currentTime);
+      out.gain.linearRampToValueAtTime(1, audio.currentTime + 1.5);
+      out.connect(audio.destination);
+      const m = music = { out, i: 0, bar: 0, next: audio.currentTime + 0.4, barAt: audio.currentTime + 0.4 };
+      const tick = () => {
+        if (music !== m) return;
+        const until = audio.currentTime + 0.8;
+        while (m.next < until) {
+          const [n, b] = JB_TUNE[m.i];
+          if (n) { tone(out, N[n], m.next, Math.min(1.4, b * BEAT + 0.6), 'sine', 0.045); tone(out, N[n] * 2, m.next, 0.5, 'sine', 0.012); }
+          m.next += b * BEAT;
+          m.i = (m.i + 1) % JB_TUNE.length;
+        }
+        while (m.barAt < until) {
+          const n = JB_BASS[m.bar];
+          if (N[n]) tone(out, N[n], m.barAt, 4 * BEAT, 'triangle', 0.035);
+          m.barAt += 4 * BEAT;
+          m.bar = (m.bar + 1) % JB_BASS.length;
+        }
+      };
+      tick();
+      m.timer = setInterval(tick, 150);
+    }
+    function stopMusic() {
+      if (!music) return;
+      const m = music; music = null;
+      clearInterval(m.timer);
+      const t = audio.currentTime;
+      m.out.gain.cancelScheduledValues(t);
+      m.out.gain.setValueAtTime(m.out.gain.value, t);
+      m.out.gain.linearRampToValueAtTime(0, t + 0.6);
+      setTimeout(() => m.out.disconnect(), 900);
+    }
+    const syncMusic = () => (snowing && soundOn && !document.hidden) ? startMusic() : stopMusic();
+    document.addEventListener('visibilitychange', () => syncMusic());
     let lastChime = 0, lastChimeTier = 0;
     let soundOn = SOUND && !saved.muted;
     function chime(tier) {
@@ -702,7 +900,7 @@
     }
     function saveNow() {
       clearTimeout(saveTimer);
-      try { localStorage.setItem(SAVE_KEY, JSON.stringify({ coins: score, auto: game.auto, luck: game.luck, muted: !soundOn })); } catch (e) {}
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify({ coins: score, auto: game.auto, luck: game.luck, muted: !soundOn, mode })); } catch (e) {}
     }
     addEventListener('pagehide', saveNow);
     const coinWord = n => n === 1 ? 'coin' : 'coins';   // "1 coin", "2 coins"
@@ -805,12 +1003,31 @@
     let boxEl = null, actionsEl = null;
     const boxLabel = document.createElement('span');          // one label for every breakpoint's photo, in the box
     boxLabel.className = 'fx-rarity';
-    const setMute = on => { soundOn = on; paintMute(); saveNow(); if (on) chime(2); };
+    const setMute = on => { soundOn = on; paintMute(); saveNow(); if (on) chime(2); syncMusic(); };
     // the sound button's icons: Instance Kit's volume-max (sound on) and volume-x (muted), its exported Untitled UI SVGs
     // as they are (16px grid, 1.5 stroke), drawn in the button's text colour (Dec 6, 2026; it used to say Mute / Unmute)
     const svgOf = d => `\x3Csvg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">\x3Cpath d="${d}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>\x3C/svg>`;
     const ICON_SOUND = svgOf('M13.1653 3.33337C14.1102 4.64686 14.6667 6.25846 14.6667 8.00003C14.6667 9.74161 14.1102 11.3532 13.1653 12.6667M10.4969 5.33337C11.0241 6.08925 11.3333 7.00853 11.3333 8.00003C11.3333 8.99153 11.0241 9.91081 10.4969 10.6667M6.42288 2.91049L4.31242 5.02095C4.19712 5.13625 4.13947 5.1939 4.07219 5.23513C4.01254 5.27168 3.94751 5.29861 3.87949 5.31495C3.80276 5.33337 3.72123 5.33337 3.55817 5.33337H2.4C2.02663 5.33337 1.83995 5.33337 1.69734 5.40603C1.5719 5.46994 1.46991 5.57193 1.40599 5.69737C1.33333 5.83998 1.33333 6.02666 1.33333 6.40003V9.60003C1.33333 9.9734 1.33333 10.1601 1.40599 10.3027C1.46991 10.4281 1.5719 10.5301 1.69734 10.594C1.83995 10.6667 2.02663 10.6667 2.4 10.6667H3.55817C3.72123 10.6667 3.80276 10.6667 3.87949 10.6851C3.94751 10.7015 4.01254 10.7284 4.07219 10.7649C4.13947 10.8062 4.19712 10.8638 4.31242 10.9791L6.42287 13.0896C6.70846 13.3752 6.85125 13.518 6.97385 13.5276C7.08022 13.536 7.18417 13.4929 7.25347 13.4118C7.33333 13.3183 7.33333 13.1163 7.33333 12.7125V3.28761C7.33333 2.88374 7.33333 2.6818 7.25347 2.58829C7.18417 2.50715 7.08022 2.46409 6.97385 2.47246C6.85125 2.48211 6.70846 2.62491 6.42288 2.91049Z');
     const ICON_MUTED = svgOf('M14.6667 6.00003L10.6667 10M10.6667 6.00003L14.6667 10M6.42288 2.91049L4.31242 5.02095C4.19712 5.13625 4.13947 5.1939 4.07219 5.23513C4.01254 5.27168 3.94751 5.29861 3.87949 5.31495C3.80276 5.33337 3.72123 5.33337 3.55817 5.33337H2.4C2.02663 5.33337 1.83995 5.33337 1.69734 5.40603C1.5719 5.46994 1.46991 5.57193 1.40599 5.69737C1.33333 5.83998 1.33333 6.02666 1.33333 6.40003V9.60003C1.33333 9.9734 1.33333 10.1601 1.40599 10.3027C1.46991 10.4281 1.5719 10.5301 1.69734 10.594C1.83995 10.6667 2.02663 10.6667 2.4 10.6667H3.55817C3.72123 10.6667 3.80276 10.6667 3.87949 10.6851C3.94751 10.7015 4.01254 10.7284 4.07219 10.7649C4.13947 10.8062 4.19712 10.8638 4.31242 10.9791L6.42287 13.0896C6.70846 13.3752 6.85125 13.518 6.97385 13.5276C7.08022 13.536 7.18417 13.4929 7.25347 13.4118C7.33333 13.3183 7.33333 13.1163 7.33333 12.7125V3.28761C7.33333 2.88374 7.33333 2.6818 7.25347 2.58829C7.18417 2.50715 7.08022 2.46409 6.97385 2.47246C6.85125 2.48211 6.70846 2.62491 6.42288 2.91049Z');
+    // the mode button: Instance Kit's snowflake-01 switches to Christmas mode, face-smile back to the faces
+    const ICON_XMAS = svgOf('M12.0414 5.66665L3.95849 10.3333M12.0414 5.66665L12.7734 2.9346M12.0414 5.66665L14.7734 6.3987M3.95849 10.3333L1.22644 9.60126M3.95849 10.3333L3.22644 13.0654M12.0413 10.3332L3.95844 5.66655M12.0413 10.3332L14.7735 9.60118M12.0413 10.3332L12.7735 13.0653M3.95844 5.66655L3.22654 2.93467M3.95844 5.66655L1.22654 6.39877M7.99994 3.33331L7.99994 12.6666M7.99994 3.33331L5.99994 1.33331M7.99994 3.33331L9.99994 1.33331M7.99994 12.6666L5.99994 14.6666M7.99994 12.6666L9.99994 14.6666');
+    const ICON_CLASSIC = svgOf('M5.33334 9.33337C5.33334 9.33337 6.33334 10.6667 8.00001 10.6667C9.66668 10.6667 10.6667 9.33337 10.6667 9.33337M10 6.00004H10.0067M6.00001 6.00004H6.00668M14.6667 8.00004C14.6667 11.6819 11.6819 14.6667 8.00001 14.6667C4.31811 14.6667 1.33334 11.6819 1.33334 8.00004C1.33334 4.31814 4.31811 1.33337 8.00001 1.33337C11.6819 1.33337 14.6667 4.31814 14.6667 8.00004ZM10.3333 6.00004C10.3333 6.18414 10.1841 6.33337 10 6.33337C9.81591 6.33337 9.66668 6.18414 9.66668 6.00004C9.66668 5.81595 9.81591 5.66671 10 5.66671C10.1841 5.66671 10.3333 5.81595 10.3333 6.00004ZM6.33334 6.00004C6.33334 6.18414 6.1841 6.33337 6.00001 6.33337C5.81591 6.33337 5.66668 6.18414 5.66668 6.00004C5.66668 5.81595 5.81591 5.66671 6.00001 5.66671C6.1841 5.66671 6.33334 5.81595 6.33334 6.00004Z');
+    function paintMode() {
+      const b = actionsEl && actionsEl.querySelector('.fx-act-mode');
+      if (!b) return;
+      const x = mode === 'xmas';
+      b.innerHTML = x ? ICON_CLASSIC : ICON_XMAS;
+      b.title = x ? 'Back to faces' : 'Christmas mode';
+      b.setAttribute('aria-label', b.title);
+    }
+    function setMode(m) {
+      mode = m; usePools(); paintMode(); saveNow();
+      // every photo offers the new set at once: any tier while playing, a Common before a game
+      document.querySelectorAll('.fx-av').forEach(a => a.__fx && a.__fx.setFace(playing ? roll() : fromTier(0)));
+      if (playing && faceEl) own(faceEl.animate([{ scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.3,1.6,.5,1)' }));
+      if (playing && mode === 'xmas') startSnow(); else stopSnow();
+      if (soundOn) chime(1);
+    }
     function paintMute() {
       document.querySelectorAll('.fx-mute').forEach(m => { m.textContent = soundOn ? 'Mute' : 'Unmute'; });
       if (!actionsEl) return;
@@ -825,12 +1042,13 @@
       if (!actionsEl) {
         actionsEl = document.createElement('div');
         actionsEl.className = 'fx-actions';
-        actionsEl.innerHTML = '\x3Cbutton class="fx-buy fx-act-mute" type="button">\x3C/button>\x3Cbutton class="fx-buy fx-act-back" type="button">Back to portfolio\x3C/button>';
+        actionsEl.innerHTML = '\x3Cbutton class="fx-buy fx-act-mode" type="button">\x3C/button>\x3Cbutton class="fx-buy fx-act-mute" type="button">\x3C/button>\x3Cbutton class="fx-buy fx-act-back" type="button">Home\x3C/button>';
         actionsEl.querySelector('.fx-act-back').addEventListener('click', closeGame);
         actionsEl.querySelector('.fx-act-mute').addEventListener('click', () => setMute(!soundOn));
+        actionsEl.querySelector('.fx-act-mode').addEventListener('click', () => setMode(mode === 'xmas' ? 'classic' : 'xmas'));
       }
       if (actionsEl.parentElement !== surf) surf.appendChild(actionsEl);
-      paintMute();
+      paintMute(); paintMode();
       const s = surf.getBoundingClientRect(), a = av.getBoundingClientRect();
       actionsEl.style.right = (a.left - s.left - surf.clientLeft) + 'px';   // the photo's own inset, mirrored
       actionsEl.style.top = (a.top - s.top - surf.clientTop) + 'px';
@@ -933,7 +1151,7 @@
             \x3Cdiv class="fx-up-txt">\x3Cdiv class="fx-up-name">${u.name}\x3Cspan class="fx-up-lvl">\x3C/span>\x3C/div>\x3Cdiv class="fx-up-info">\x3C/div>\x3C/div>
             \x3Cbutton class="fx-buy" type="button">\x3Cspan class="fx-buy-cost">\x3C/span> coins\x3C/button>
             ${k === 'auto' ? '\x3Ci class="fx-up-bar">\x3C/i>' : ''}
-          \x3C/div>`).join('') + '\x3Cdiv class="fx-shop-foot">\x3Cbutton class="fx-back" type="button">Back to portfolio\x3C/button>\x3Cbutton class="fx-back fx-mute" type="button">Mute\x3C/button>\x3C/div>';
+          \x3C/div>`).join('') + '\x3Cdiv class="fx-shop-foot">\x3Cbutton class="fx-back" type="button">Home\x3C/button>\x3Cbutton class="fx-back fx-mute" type="button">Mute\x3C/button>\x3C/div>';
         shopEl.querySelectorAll('.fx-up').forEach(r => r.querySelector('.fx-buy').addEventListener('click', () => buy(r.dataset.k, r)));
         shopEl.querySelector('.fx-back:not(.fx-mute)').addEventListener('click', closeGame);
         const mute = shopEl.querySelector('.fx-mute');
@@ -1047,6 +1265,7 @@
       if (!anchor) sizeBox(row, intro);
       if (!anchor) liftStage(row, intro);
       if (game.auto) startAuto();                       // saved auto-drop picks up again
+      if (mode === 'xmas') startSnow();
       intro.forEach(c => shrink(c, FADE).then(() => { if (playing) row.classList.add('fx-play'); settle(c); }));
       if (foot) shrink(foot, FADE).then(() => { if (playing) document.body.classList.add('fx-game-full'); settle(foot); });
       if (bioEl) { const b = bioEl; shrink(b, FADE).then(() => { if (playing) b.classList.add('fx-bio-off'); settle(b); }); }
@@ -1063,6 +1282,7 @@
       started = false;
       document.body.classList.remove('fx-playing');
       hideLabel();
+      stopSnow();
       clearTimeout(autoTimer);
       saveNow();
       scoreEl.classList.remove('fx-show');
@@ -1116,6 +1336,7 @@
       if (held) release();
       hideLabel();
       for (const b of bodies.splice(0)) b.el.remove();
+      stopSnow(true);
       world.querySelectorAll('.fx-body').forEach(el => el.remove());
       if (scoreEl) scoreEl.classList.remove('fx-show');
       if (shopEl) { settle(shopEl); shopEl.remove(); }
@@ -1270,7 +1491,8 @@
         b.vy += GRAVITY * dt;
         b.x += b.vx * dt; b.y += b.vy * dt;
         const r = b.d / 2;
-        if (b.y + r > H) { b.y = H - r; b.vy = Math.abs(b.vy) > 60 ? -b.vy * BOUNCE : 0; b.vx *= 0.985; }
+        const floor = H - pileAt(b.x);
+        if (b.y + r > floor) { b.y = floor - r; b.vy = Math.abs(b.vy) > 60 ? -b.vy * BOUNCE : 0; b.vx *= 0.985; }
         if (b.y - r < 0 && b.vy < 0) { b.y = r; b.vy *= -BOUNCE; }
         if (b.x - r < 0) { b.x = r; b.vx = Math.abs(b.vx) * BOUNCE; }
         if (b.x + r > W) { b.x = W - r; b.vx = -Math.abs(b.vx) * BOUNCE; }
