@@ -152,7 +152,7 @@
       .fx-sleigh{position:absolute;left:0;top:0;display:flex;align-items:flex-end;line-height:1;white-space:nowrap;will-change:transform;}
       .fx-sleigh > span + span{margin-left:-.12em;}
       .fx-sled{position:relative;margin-left:.08em !important;}
-      .fx-rider{position:absolute;left:.18em;bottom:.4em;font-size:.55em;}   /* small and high enough that the sled shows */
+      .fx-rider{position:absolute;left:.18em;bottom:.55em;font-size:.55em;}   /* small and high enough that the sled shows; raised from .4em on Dec 6, 2026 (Arthur: "slightly above the sleigh") */
       .fx-body{position:absolute;left:0;top:0;display:grid;place-items:center;line-height:1;
         pointer-events:auto;cursor:grab;user-select:none;touch-action:none;will-change:transform;}
       .fx-body.fx-held{cursor:grabbing;}
@@ -1410,7 +1410,10 @@
       if (!document.body.classList.contains('fx-wide')) freeze(intro);
       document.body.classList.add('fx-game', 'fx-playing', 'fx-wide');
       // 1) intro + footer links fade out
-      [...intro, foot, bioEl].filter(Boolean).forEach(el => fadeOut(el));
+      [...intro, foot].filter(Boolean).forEach(el => fadeOut(el));
+      // the bio section fades its contents, not itself: it carries the page's background, and with the sticky footer
+      // (Dec 6, 2026) fading the whole section let the footer show through it for a moment on phones
+      if (bioEl) [...bioEl.children].forEach(c => fadeOut(c));
       // 2) intro and footer close while the shop opens — one continuous height change
       if (anchor) {
         putShop(row, anchor);
@@ -1430,7 +1433,7 @@
       }
       intro.forEach(c => shrink(c, FADE).then(() => { if (playing) row.classList.add('fx-play'); settle(c); }));
       if (foot) shrink(foot, FADE).then(() => { if (playing) document.body.classList.add('fx-game-full'); settle(foot); });
-      if (bioEl) { const b = bioEl; shrink(b, FADE).then(() => { if (playing) b.classList.add('fx-bio-off'); settle(b); }); }
+      if (bioEl) { const b = bioEl; shrink(b, FADE).then(() => { if (playing) b.classList.add('fx-bio-off'); settle(b); [...b.children].forEach(settle); }); }
       grow(panel, FADE);
       // 3) shop content fades in as it lands
       [...(anchor ? [] : [scoreEl, boxLabel]), ...shopEl.querySelectorAll('.fx-up, .fx-shop-foot')].forEach((r, i) => r.animate(
@@ -1473,14 +1476,16 @@
       document.body.classList.remove('fx-game-full');
       const intro = introOf(row, anchor), foot = footerOf();
       document.querySelectorAll('.fx-bio-off').forEach(b => b.classList.remove('fx-bio-off'));
-      if (bioEl && bioEl.isConnected) intro.push(bioEl);   // reopens with the header text
+      const bio = bioEl && bioEl.isConnected ? bioEl : null;
+      if (bio) { intro.push(bio); [...bio.children].forEach(settle); }   // reopens with the header text
       bioEl = null;
       // reset while still in the page; the row gap returns in the same frame the box leaves (see holdGaps)
       shrink(panel, FADE).then(() => { if (!playing) { settle(panel); panel.remove(); if (!anchor) releaseGaps(); } });
       [...intro, foot].filter(Boolean).forEach((el, i) => {
         grow(el, FADE);
         // 3) then fade back in
-        fadeIn(el, FADE + SWAP - 120 + i * 60).finished.then(() => {
+        const d = FADE + SWAP - 120 + i * 60;   // the bio fades its contents back in (see openShop)
+        Promise.all((el === bio ? [...el.children] : [el]).map(c => fadeIn(c, d).finished)).then(() => {
           if (el === foot) document.body.classList.remove('fx-game');
           if (!playing && i === 0) unfreeze();            // back at two columns: its own width again
         });
@@ -1506,7 +1511,7 @@
       if (actionsEl) actionsEl.remove();
       document.querySelectorAll('.fx-play').forEach(c => c.classList.remove('fx-play'));
       releaseGaps();
-      document.querySelectorAll('.fx-bio-off').forEach(b => { settle(b); b.classList.remove('fx-bio-off'); });
+      document.querySelectorAll('.fx-bio-off').forEach(b => { settle(b); [...b.children].forEach(settle); b.classList.remove('fx-bio-off'); });
       bioEl = null;
       clearTimeout(narrowTimer);
       unfreeze();
