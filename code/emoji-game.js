@@ -223,6 +223,9 @@
       .fx-actions{position:absolute;display:flex;gap:8px;opacity:0;visibility:hidden;transition:opacity .18s ease-in,visibility 0s .18s;}
       .fx-playing .fx-actions{opacity:1;visibility:visible;transition:opacity .26s ease-out .18s;}
       .fx-actions .fx-buy{margin:0;}
+      .fx-bio-off{display:none !important;}   /* Home's bio section, while playing (see bioOf) */
+      .fx-actions .fx-act-mute{width:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;}   /* a square icon button */
+      .fx-actions .fx-act-mute svg{display:block;flex:none;}
       [data-framer-name="Navigation"] [data-framer-name="Surface"]:has(.fx-av) > :not(.fx-av):not(:has(.fx-av)):not(.fx-actions){transition:opacity .26s ease-out .18s;}
       .fx-playing [data-framer-name="Navigation"] [data-framer-name="Surface"]:has(.fx-av) > :not(.fx-av):not(:has(.fx-av)):not(.fx-actions){
         opacity:0 !important;visibility:hidden !important;pointer-events:none !important;transition:opacity .18s ease-in,visibility 0s .18s;}
@@ -262,9 +265,11 @@
       const link = pageLink || ownLink || footerLink;
       // Since Nov 10, 2026 the header has no Links or Button, so these read the bio (Description), the page's footer
       // links and any visible Button label (View), falling back to the old places
-      const own = sel => [...hero.querySelectorAll(sel)].find(p => !p.closest('[class^="fx-"]:not(body)'));
+      // only body-sized text (18px or less): since Dec 6, 2026 Home's header holds just "Art's work", a 120px Description
+      const small = p => parseFloat(getComputedStyle(p).fontSize) <= 18;
+      const own = sel => [...hero.querySelectorAll(sel)].find(p => !p.closest('[class^="fx-"]:not(body)') && small(p));
       const label = [...document.querySelectorAll('[data-framer-name="Button"] p')].find(p => p.offsetWidth > 0 && !p.closest('[class^="fx-"]:not(body)'));
-      const pageDesc = [...document.querySelectorAll('[data-framer-name="Description"] p')].find(p => p.offsetWidth > 0 && !p.closest('[class^="fx-"]:not(body)'));
+      const pageDesc = [...document.querySelectorAll('[data-framer-name="Description"] p')].find(p => p.offsetWidth > 0 && !p.closest('[class^="fx-"]:not(body)') && small(p));
       // never a Large Title (40px+): /about has no Description, and its header's only paragraph is the page title, so
       // the balance came out at 40px (Nov 28, 2026). A fallback paragraph must be body-sized; else the 15px default.
       const bodySized = el => el && parseFloat(getComputedStyle(el).fontSize) <= 18 ? el : null;
@@ -788,10 +793,18 @@
     const boxLabel = document.createElement('span');          // one label for every breakpoint's photo, in the box
     boxLabel.className = 'fx-rarity';
     const setMute = on => { soundOn = on; paintMute(); saveNow(); if (on) chime(2); };
+    // the sound button's icons: Instance Kit's volume-max (sound on) and volume-x (muted), its exported Untitled UI SVGs
+    // as they are (16px grid, 1.5 stroke), drawn in the button's text colour (Dec 6, 2026; it used to say Mute / Unmute)
+    const svgOf = d => `\x3Csvg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">\x3Cpath d="${d}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>\x3C/svg>`;
+    const ICON_SOUND = svgOf('M13.1653 3.33337C14.1102 4.64686 14.6667 6.25846 14.6667 8.00003C14.6667 9.74161 14.1102 11.3532 13.1653 12.6667M10.4969 5.33337C11.0241 6.08925 11.3333 7.00853 11.3333 8.00003C11.3333 8.99153 11.0241 9.91081 10.4969 10.6667M6.42288 2.91049L4.31242 5.02095C4.19712 5.13625 4.13947 5.1939 4.07219 5.23513C4.01254 5.27168 3.94751 5.29861 3.87949 5.31495C3.80276 5.33337 3.72123 5.33337 3.55817 5.33337H2.4C2.02663 5.33337 1.83995 5.33337 1.69734 5.40603C1.5719 5.46994 1.46991 5.57193 1.40599 5.69737C1.33333 5.83998 1.33333 6.02666 1.33333 6.40003V9.60003C1.33333 9.9734 1.33333 10.1601 1.40599 10.3027C1.46991 10.4281 1.5719 10.5301 1.69734 10.594C1.83995 10.6667 2.02663 10.6667 2.4 10.6667H3.55817C3.72123 10.6667 3.80276 10.6667 3.87949 10.6851C3.94751 10.7015 4.01254 10.7284 4.07219 10.7649C4.13947 10.8062 4.19712 10.8638 4.31242 10.9791L6.42287 13.0896C6.70846 13.3752 6.85125 13.518 6.97385 13.5276C7.08022 13.536 7.18417 13.4929 7.25347 13.4118C7.33333 13.3183 7.33333 13.1163 7.33333 12.7125V3.28761C7.33333 2.88374 7.33333 2.6818 7.25347 2.58829C7.18417 2.50715 7.08022 2.46409 6.97385 2.47246C6.85125 2.48211 6.70846 2.62491 6.42288 2.91049Z');
+    const ICON_MUTED = svgOf('M14.6667 6.00003L10.6667 10M10.6667 6.00003L14.6667 10M6.42288 2.91049L4.31242 5.02095C4.19712 5.13625 4.13947 5.1939 4.07219 5.23513C4.01254 5.27168 3.94751 5.29861 3.87949 5.31495C3.80276 5.33337 3.72123 5.33337 3.55817 5.33337H2.4C2.02663 5.33337 1.83995 5.33337 1.69734 5.40603C1.5719 5.46994 1.46991 5.57193 1.40599 5.69737C1.33333 5.83998 1.33333 6.02666 1.33333 6.40003V9.60003C1.33333 9.9734 1.33333 10.1601 1.40599 10.3027C1.46991 10.4281 1.5719 10.5301 1.69734 10.594C1.83995 10.6667 2.02663 10.6667 2.4 10.6667H3.55817C3.72123 10.6667 3.80276 10.6667 3.87949 10.6851C3.94751 10.7015 4.01254 10.7284 4.07219 10.7649C4.13947 10.8062 4.19712 10.8638 4.31242 10.9791L6.42287 13.0896C6.70846 13.3752 6.85125 13.518 6.97385 13.5276C7.08022 13.536 7.18417 13.4929 7.25347 13.4118C7.33333 13.3183 7.33333 13.1163 7.33333 12.7125V3.28761C7.33333 2.88374 7.33333 2.6818 7.25347 2.58829C7.18417 2.50715 7.08022 2.46409 6.97385 2.47246C6.85125 2.48211 6.70846 2.62491 6.42288 2.91049Z');
     function paintMute() {
       document.querySelectorAll('.fx-mute').forEach(m => { m.textContent = soundOn ? 'Mute' : 'Unmute'; });
       if (!actionsEl) return;
-      actionsEl.querySelector('.fx-act-mute').textContent = soundOn ? 'Mute' : 'Unmute';   // left of Back, so Back never moves
+      const m = actionsEl.querySelector('.fx-act-mute');   // left of Back, so Back never moves
+      m.innerHTML = soundOn ? ICON_SOUND : ICON_MUTED;
+      m.setAttribute('aria-label', soundOn ? 'Mute' : 'Unmute');
+      m.title = soundOn ? 'Mute' : 'Unmute';
     }
     function mountActions(av) {
       const surf = av.closest('[data-framer-name="Surface"]') || av.closest('[data-framer-name="Navigation"]');
@@ -938,6 +951,13 @@
     };
     // Framer renders one Hero per breakpoint — always work with the avatar that is actually on screen
     const visibleAvatar = () => [...document.querySelectorAll('.fx-av')].find(a => a.offsetWidth > 0) || avatarEl;
+    // Since Dec 6, 2026 Home's bio is no longer in the header: it's its own section right under it (an "Overview" with no
+    // images or buttons). It folds away with the header text while playing and comes back on closing.
+    const bioOf = row => {
+      const h = row && row.closest('[data-framer-name="Header"]'), n = h && h.nextElementSibling;
+      return n && n.dataset.framerName === 'Overview' && n.offsetHeight && !n.querySelector('img,video,[data-framer-name="Button"]') ? n : null;
+    };
+    let bioEl = null;
     const introOf = (row, anchor) => [...row.children].filter(c => c !== anchor && c !== shopEl && c !== boxEl && !c.classList.contains('fx-score'));
 
     // the play column is three grid columns wide (.fx-wide); the intro keeps the width it had, so its text never reflows
@@ -966,10 +986,11 @@
       clearTimeout(narrowTimer);
       const { col: row, anchor } = slotOf(avatarEl);
       const intro = introOf(row, anchor), foot = footerOf();
+      bioEl = anchor ? null : bioOf(row);
       if (!document.body.classList.contains('fx-wide')) freeze(intro);
       document.body.classList.add('fx-game', 'fx-playing', 'fx-wide');
       // 1) intro + footer links fade out
-      [...intro, foot].filter(Boolean).forEach(el => fadeOut(el));
+      [...intro, foot, bioEl].filter(Boolean).forEach(el => fadeOut(el));
       // 2) intro and footer close while the shop opens — one continuous height change
       if (anchor) {
         putShop(row, anchor);
@@ -984,6 +1005,7 @@
       if (game.auto) startAuto();                       // saved auto-drop picks up again
       intro.forEach(c => shrink(c, FADE).then(() => { if (playing) row.classList.add('fx-play'); settle(c); }));
       if (foot) shrink(foot, FADE).then(() => { if (playing) document.body.classList.add('fx-game-full'); settle(foot); });
+      if (bioEl) { const b = bioEl; shrink(b, FADE).then(() => { if (playing) b.classList.add('fx-bio-off'); settle(b); }); }
       grow(panel, FADE);
       // 3) shop content fades in as it lands
       [...(anchor ? [] : [scoreEl, boxLabel]), ...shopEl.querySelectorAll('.fx-up, .fx-shop-foot')].forEach((r, i) => r.animate(
@@ -1024,6 +1046,9 @@
       document.querySelectorAll('.fx-play').forEach(c => c.classList.remove('fx-play'));   // every breakpoint's copy
       document.body.classList.remove('fx-game-full');
       const intro = introOf(row, anchor), foot = footerOf();
+      document.querySelectorAll('.fx-bio-off').forEach(b => b.classList.remove('fx-bio-off'));
+      if (bioEl && bioEl.isConnected) intro.push(bioEl);   // reopens with the header text
+      bioEl = null;
       shrink(panel, FADE).then(() => { if (!playing) { settle(panel); panel.remove(); } });   // reset while still in the page
       if (!anchor) dropStage(row);
       [...intro, foot].filter(Boolean).forEach((el, i) => {
@@ -1054,6 +1079,8 @@
       if (actionsEl) actionsEl.remove();
       document.querySelectorAll('.fx-play').forEach(c => c.classList.remove('fx-play'));
       document.querySelectorAll('.fx-stage').forEach(resetStage);
+      document.querySelectorAll('.fx-bio-off').forEach(b => { settle(b); b.classList.remove('fx-bio-off'); });
+      bioEl = null;
       clearTimeout(narrowTimer);
       unfreeze();
       document.body.classList.remove('fx-game', 'fx-playing', 'fx-game-full', 'fx-wide');
