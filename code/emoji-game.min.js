@@ -188,7 +188,7 @@
         transition:padding-bottom .4s cubic-bezier(.45,0,.2,1);}
       .fx-up.fx-has-bar{padding-bottom:18px;}   /* room for the progress line, so the gap to the next row stays the same */
       .fx-up-name{${font('para', '15px', '23px', 420)}}   /* Auto-drop, Luck: the site's Paragraph style since Dec 6, 2026 (was Title; see syncFramerStyles) */
-      .fx-up-lvl{color:${C.grey};}
+      .fx-up-lvl{display:inline-block;margin-left:8px;color:${C.grey};}   /* "Level 2 of 10", after the name */
       .fx-up-info{color:var(--token-TcxaN9CXT,rgb(118,105,88));font-size:var(--fx-small-size,15px);line-height:var(--fx-small-lh,23px);font-variant-numeric:tabular-nums;}   /* Dark Grey 10, as the Back and Mute links (Dark Grey 20 until Nov 9, 2026) */
       /* the shop's buttons look like the site's Primary button: fill, line, shadow, hover, label style (button), 14px sides */
       .fx-buy{all:unset;box-sizing:border-box;margin-left:auto;flex:none;height:40px;padding:0 14px;border-radius:999px;background:${C.button};box-shadow:${C.buttonEdge};
@@ -764,8 +764,12 @@
         name: 'Auto-drop',
         cost: lvl => Math.round(40 * 2.2 ** lvl),
         every: lvl => 2 * 0.88 ** (lvl - 1),                          // seconds between drops (12% faster per level)
-        info: lvl => lvl ? `Every ${+UPGRADES.auto.every(lvl).toFixed(1)}s` + (lvl < MAX_LVL ? ` → ${+UPGRADES.auto.every(lvl + 1).toFixed(1)}s` : '')
-                         : 'Drops an emoji every 2s',
+        // what you have now and what the next level gives, in words (Dec 6, 2026: "Every 1.8s → 1.5s" wasn't clear)
+        info: lvl => {
+          const s = l => +UPGRADES.auto.every(l).toFixed(1) + 's';
+          if (!lvl) return 'Off now, every 2s next';
+          return lvl < MAX_LVL ? `Every ${s(lvl)} now, ${s(lvl + 1)} next` : `Every ${s(lvl)}`;
+        },
       },
       luck: {
         name: 'Luck',
@@ -773,7 +777,7 @@
         info: lvl => {
           const now = odds(); game.luck++; const next = odds(); game.luck--;
           const rare = o => o.slice(2).reduce((a, b) => a + b, 0);
-          return lvl >= MAX_LVL ? `Rare+ ${pct(rare(now))}` : `Rare+ ${pct(rare(now))} → ${pct(rare(next))}`;
+          return lvl >= MAX_LVL ? `Rare or better: ${pct(rare(now))}` : `Rare or better: ${pct(rare(now))} now, ${pct(rare(next))} next`;
         },
       },
     };
@@ -1119,7 +1123,7 @@
       if (!shopEl) return;
       shopEl.querySelectorAll('.fx-up').forEach(r => {
         const k = r.dataset.k, u = UPGRADES[k], lvl = game[k], cost = u.cost(lvl);
-        r.querySelector('.fx-up-lvl').textContent = lvl ? ` · ${lvl}` : '';
+        r.querySelector('.fx-up-lvl').textContent = `Level ${lvl} of ${MAX_LVL}`;
         r.classList.toggle('fx-has-bar', k === 'auto' && lvl > 0);
         r.querySelector('.fx-up-info').textContent = u.info(lvl);
         const maxed = lvl >= MAX_LVL, btn = r.querySelector('.fx-buy');
