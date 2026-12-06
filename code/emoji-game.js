@@ -1677,6 +1677,15 @@
           const wb = B.held ? 0 : (A.held ? 1 : ma / (ma + mb));
           A.x -= nx * over * wa; A.y -= ny * over * wa;
           B.x += nx * over * wb; B.y += ny * over * wb;
+          // an emoji landing almost dead on top of another rolls off to one side instead of balancing there, so the
+          // first few don't build a tower under the photo (Arthur, Dec 6, 2026: "first emojis stack one on another")
+          if (Math.abs(nx) < 0.35) {
+            const top = ny > 0 ? A : B, under = top === A ? B : A;
+            if (!top.held) {
+              const side = Math.abs(top.x - under.x) > 0.5 ? Math.sign(top.x - under.x) : (Math.random() < 0.5 ? -1 : 1);
+              top.vx += side * 900 * dt;
+            }
+          }
           const rel = (B.vx - A.vx) * nx + (B.vy - A.vy) * ny;
           if (rel < 0) {
             const imp = -(1 + BOUNCE) * rel;
