@@ -223,7 +223,8 @@
       .fx-actions{position:absolute;display:flex;gap:8px;opacity:0;visibility:hidden;transition:opacity .18s ease-in,visibility 0s .18s;}
       .fx-playing .fx-actions{opacity:1;visibility:visible;transition:opacity .26s ease-out .18s;}
       .fx-actions .fx-buy{margin:0;}
-      .fx-bio-off{display:none !important;}   /* Home's bio section, while playing (see bioOf) */
+      .fx-bio-off{display:none !important;}
+      .fx-stage{row-gap:0 !important;}   /* while playing, the header grid has no row gap: see holdGaps */   /* Home's bio section, while playing (see bioOf) */
       .fx-actions .fx-act-mute{width:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;}   /* a square icon button */
       .fx-actions .fx-act-mute svg{display:block;flex:none;}
       [data-framer-name="Navigation"] [data-framer-name="Surface"]:has(.fx-av) > :not(.fx-av):not(:has(.fx-av)):not(.fx-actions){transition:opacity .26s ease-out .18s;}
@@ -937,16 +938,16 @@
     const padOf = el => { const c = getComputedStyle(el); return { paddingTop: c.paddingTop, paddingBottom: c.paddingBottom }; };
     const NOPAD = { paddingTop: '0px', paddingBottom: '0px' };
     function shrink(el, delay) {
-      const h = el.offsetHeight, g = gapOf(el);
+      const h = el.offsetHeight, g = gapOf(el), m = parseFloat(el.style.marginTop) || 0;   // m: a row gap held as a margin (holdGaps)
       // clip only while the height closes, not during the fade before it (delay): clipping from the click cut off the
       // Work · Lab · About switch's ring, its top and bottom lines, for the whole fade (Nov 16, 2026)
-      return own(el.animate([{ height: h + 'px', marginTop: '0px', overflow: 'hidden', ...padOf(el) }, { height: '0px', marginTop: -g + 'px', overflow: 'hidden', ...NOPAD }],
+      return own(el.animate([{ height: h + 'px', marginTop: m + 'px', overflow: 'hidden', ...padOf(el) }, { height: '0px', marginTop: -g + 'px', overflow: 'hidden', ...NOPAD }],
         { duration: SWAP, delay, easing: EASE, fill: 'forwards' })).finished;
     }
     function grow(el, delay) {
-      const h = el.offsetHeight, g = gapOf(el);
+      const h = el.offsetHeight, g = gapOf(el), m = parseFloat(el.style.marginTop) || 0;
       el.style.overflow = 'hidden';
-      return own(el.animate([{ height: '0px', marginTop: -g + 'px', ...NOPAD }, { height: h + 'px', marginTop: '0px', ...padOf(el) }],
+      return own(el.animate([{ height: '0px', marginTop: -g + 'px', ...NOPAD }, { height: h + 'px', marginTop: m + 'px', ...padOf(el) }],
         { duration: SWAP, delay, easing: EASE, fill: 'backwards' })).finished.then(() => { el.style.overflow = ''; });
     }
     const fadeOut = (el, delay = 0) => own(el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, delay, easing: 'ease-in', fill: 'forwards' }));
@@ -982,6 +983,22 @@
       const w = row.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
       row.style.setProperty('--fx-play-max', (w < 600 ? 360 : ((w - 5 * 16) / 6) * 3 + 2 * 16) + 'px');
     }
+    // The header is a grid with a 228px row gap. The game's box is a new row in it, so adding the box used to open that
+    // gap at once and drop the page by about 200px before anything animated (Dec 6, 2026, after Home's bio left the
+    // header). While playing the grid has no row gap; the rows that sat below a gap (/lab's and /about's title) hold it
+    // as a top margin instead, so nothing moves when it switches. On closing, the gap comes back once the box is gone.
+    function holdGaps(row, intro) {
+      if (row.classList.contains('fx-stage')) return;
+      const g = parseFloat(getComputedStyle(row).rowGap) || 0;
+      const shown = intro.filter(c => c.offsetHeight);
+      const first = Math.min(...shown.map(c => c.getBoundingClientRect().top));
+      if (g) shown.forEach(c => { if (c.getBoundingClientRect().top > first + 1) { c.style.marginTop = g + 'px'; c.dataset.fxGap = ''; } });
+      row.classList.add('fx-stage');
+    }
+    function releaseGaps() {
+      document.querySelectorAll('[data-fx-gap]').forEach(c => { c.style.marginTop = ''; delete c.dataset.fxGap; });
+      document.querySelectorAll('.fx-stage').forEach(resetStage);
+    }
     function liftStage(row) { row.classList.add('fx-stage'); stageWidth(row); }
     addEventListener('resize', () => document.querySelectorAll('.fx-stage').forEach(stageWidth));
     function dropStage(row) { resetStage(row); }
@@ -1002,7 +1019,7 @@
       if (anchor) {
         putShop(row, anchor);
         if (scoreEl && scoreEl.parentElement !== row) row.appendChild(scoreEl);   // found before the header was drawn
-      } else { mountBox(row); mountActions(avatarEl); }
+      } else { holdGaps(row, intro); mountBox(row); mountActions(avatarEl); }
       fitBeside(avatarEl);
       const panel = anchor ? shopEl : boxEl;
       settle(shopEl); settle(panel);                    // clear anything left from a previous close
@@ -1056,8 +1073,8 @@
       document.querySelectorAll('.fx-bio-off').forEach(b => b.classList.remove('fx-bio-off'));
       if (bioEl && bioEl.isConnected) intro.push(bioEl);   // reopens with the header text
       bioEl = null;
-      shrink(panel, FADE).then(() => { if (!playing) { settle(panel); panel.remove(); } });   // reset while still in the page
-      if (!anchor) dropStage(row);
+      // reset while still in the page; the row gap returns in the same frame the box leaves (see holdGaps)
+      shrink(panel, FADE).then(() => { if (!playing) { settle(panel); panel.remove(); if (!anchor) releaseGaps(); } });
       [...intro, foot].filter(Boolean).forEach((el, i) => {
         grow(el, FADE);
         // 3) then fade back in
@@ -1085,7 +1102,7 @@
       if (boxEl) { settle(boxEl); boxEl.remove(); }
       if (actionsEl) actionsEl.remove();
       document.querySelectorAll('.fx-play').forEach(c => c.classList.remove('fx-play'));
-      document.querySelectorAll('.fx-stage').forEach(resetStage);
+      releaseGaps();
       document.querySelectorAll('.fx-bio-off').forEach(b => { settle(b); b.classList.remove('fx-bio-off'); });
       bioEl = null;
       clearTimeout(narrowTimer);
