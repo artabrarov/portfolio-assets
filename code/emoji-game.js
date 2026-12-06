@@ -207,12 +207,12 @@
         grid-column:1/-1;padding-top:var(--fx-box-top,0px);}   /* the whole header grid's width; its top as far down as the big title (Dec 5, 2026) */
       /* two rows, like the header they replace: the balance where the title was, the boosts where the intro text was, so
          from the second column on Desktop and Tablet (two halves, 16 gap) and full width on Phone */
-      .fx-box > .fx-shop{max-width:none;width:auto;align-self:start;grid-column:2;grid-row:1/span 2;}
+      .fx-box > .fx-shop{max-width:none;width:auto;align-self:start;grid-column:2;grid-row:2;}   /* the second row, where the bio starts (Dec 6, 2026) */
       /* the rarity label ("Rare · 2.5%", "Welcome back") under the balance, where people look: level with the boosts' first
          line on Desktop and Tablet, on its own line (always kept, so nothing moves) on Phone */
-      .fx-box > .fx-rarity{position:relative;left:auto;top:auto;grid-column:1;grid-row:2;margin-top:calc(8px - var(--fx-box-gap,32px));justify-self:start;min-height:var(--fx-small-lh,23px);translate:0 4px;}
+      .fx-box > .fx-rarity{position:relative;left:auto;top:auto;grid-column:1;grid-row:2;justify-self:start;min-height:var(--fx-small-lh,23px);translate:0 4px;}
       .fx-box > .fx-rarity.fx-show{translate:0 0;}
-      @media (max-width:809.98px){.fx-box{grid-template-columns:minmax(0,1fr);}.fx-box > .fx-shop{grid-column:1;grid-row:3;}}
+      @media (max-width:809.98px){.fx-box{grid-template-columns:minmax(0,1fr);}.fx-box > .fx-shop{grid-column:1;grid-row:3;}.fx-box > .fx-rarity{margin-top:calc(8px - var(--fx-box-gap,32px));}}
       .fx-box > .fx-shop > .fx-shop-foot{display:none;}
       .fx-box > .fx-shop > .fx-up:first-child{margin-top:0;}
       .fx-box > .fx-shop > .fx-up:last-of-type{padding-bottom:0;}
@@ -825,15 +825,19 @@
     // the box is as tall as the header text it replaces (so the page below doesn't move), or taller if it needs to be
     function sizeBox(row, intro) {
       // from the title's bottom to the intro's first line (Home); /lab and /about have no intro, so Home's distances
+      boxEl.style.display = 'none';                     // measured as the header was, without the box pushing the bio down
       const lines = [...row.querySelectorAll('p,h1,h2,h3')].filter(e => e.offsetHeight && !e.closest('.fx-box'));
       const title = lines.find(e => parseFloat(getComputedStyle(e).fontSize) >= 28);
       const t = title && title.getBoundingClientRect();
-      const below = t ? lines.map(e => e.getBoundingClientRect().top - t.bottom).filter(d => d > 0) : [];
+      const bio = bioOf(row), bioLine = bio && bio.querySelector('p');   // since Dec 6, 2026 the bio is its own section under the header
+      const below = t ? [...lines, bioLine].filter(Boolean).map(e => e.getBoundingClientRect().top - t.bottom).filter(d => d > 0) : [];
+      const pt = parseFloat(getComputedStyle(row).paddingTop) || 0;
+      const top = t ? Math.max(0, t.top - row.getBoundingClientRect().top - pt) : 0;
+      boxEl.style.display = '';
       const tablet = matchMedia('(min-width:810px) and (max-width:1199.98px)').matches;
       boxEl.style.setProperty('--fx-box-gap', (below.length ? Math.min(...below) : tablet ? 48 : 32) + 'px');
       // the balance stands where the big title stood: the box starts as far below the header's top as the title did
-      const pt = parseFloat(getComputedStyle(row).paddingTop) || 0;
-      boxEl.style.setProperty('--fx-box-top', (t ? Math.max(0, t.top - row.getBoundingClientRect().top - pt) : 0) + 'px');
+      boxEl.style.setProperty('--fx-box-top', top + 'px');
       boxEl.style.height = 'auto';
       const natural = boxEl.offsetHeight;
       const shownIntro = intro.filter(c => getComputedStyle(c).position !== 'absolute' && c.offsetHeight);
@@ -856,9 +860,12 @@
       if (boxEl.parentElement !== row) { document.querySelectorAll('.fx-play').forEach(c => c.classList.remove('fx-play')); mountBox(row); }
       unfreeze();                                       // its width from before the resize would wrap it differently
       row.classList.remove('fx-play');                  // the hidden text is shown for the measuring only
+      const bio = document.querySelector('.fx-bio-off');
+      if (bio) bio.classList.remove('fx-bio-off');
       syncFramerStyles();
       sizeBox(row, introOf(row, null));
       row.classList.add('fx-play');
+      if (bio) bio.classList.add('fx-bio-off');
       mountActions(av);
       fitBeside(av);
     }
