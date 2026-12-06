@@ -187,7 +187,7 @@
       .fx-up{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:8px;
         transition:padding-bottom .4s cubic-bezier(.45,0,.2,1);}
       .fx-up.fx-has-bar{padding-bottom:18px;}   /* room for the progress line, so the gap to the next row stays the same */
-      .fx-up-name{${font('title', '15px', '23px', 500)}}   /* Auto-drop, Luck: the site's Title style (see syncFramerStyles) */
+      .fx-up-name{${font('para', '15px', '23px', 420)}}   /* Auto-drop, Luck: the site's Paragraph style since Dec 6, 2026 (was Title; see syncFramerStyles) */
       .fx-up-lvl{color:${C.grey};}
       .fx-up-info{color:var(--token-TcxaN9CXT,rgb(118,105,88));font-size:var(--fx-small-size,15px);line-height:var(--fx-small-lh,23px);font-variant-numeric:tabular-nums;}   /* Dark Grey 10, as the Back and Mute links (Dark Grey 20 until Nov 9, 2026) */
       /* the shop's buttons look like the site's Primary button: fill, line, shadow, hover, label style (button), 14px sides */
@@ -293,6 +293,12 @@
       // style already read (from Home) or its own 15px default.
       const titleEl = titled.find(p => p.offsetWidth > 0) || titled[0];
       if (titleEl) copy('title', titleEl);
+      // the boosts' names (Auto-drop, Luck) in the site's Paragraph style (Dec 6, 2026, at Arthur's request), read from any
+      // text on screen that uses it; without one, the body text read above
+      const PARA = '[data-styles-preset="QRxj038Jb"]';
+      const paras = [...document.querySelectorAll(PARA)].filter(p => !p.closest('[class^="fx-"]:not(body)'));
+      const paraEl = paras.find(p => p.offsetWidth > 0) || paras[0] || bodyEl;
+      if (paraEl) copy('para', paraEl);
       // the buttons' line and shadow, from the page's Primary button (not its fill, which may be mid-hover)
       const primary = [...document.querySelectorAll('[data-framer-name="Primary"]')].find(e => e.offsetWidth > 0);
       if (primary) {
