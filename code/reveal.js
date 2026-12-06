@@ -160,7 +160,7 @@ html.rv :is(${BODY})[data-rv=""] { animation: rv-body ${s(T.BODY_DUR)} ${ease} v
     const all = list().filter(visible);
     if (quietHead) { const now = performance.now(); all.filter(isHead).forEach((el) => at.set(key(list().indexOf(el)), now - 10000)); }
     else reveal(all.filter(isHead), T.HEAD_START, T.HEAD_STEP);
-    const onScreen = (el) => { const r = el.getBoundingClientRect(); return r.top < innerHeight * 0.95 && r.bottom > 0; };
+    const onScreen = (el) => { const r = el.getBoundingClientRect(); return r.top < innerHeight * (EDGE ? 0.95 : 1) && r.bottom > 0; };   // on opening: 5% in (as before), or anything on a phone
     reveal(all.filter((el) => !isHead(el) && onScreen(el)), T.BODY_START, T.BODY_STEP);
   }
 
@@ -205,6 +205,10 @@ html.rv :is(${BODY})[data-rv=""] { animation: rv-body ${s(T.BODY_DUR)} ${ease} v
   document.addEventListener('animationend', (e) => {
     if (/^rv-/.test(e.animationName) && e.target.getAttribute && e.target.getAttribute('data-rv') === '') e.target.setAttribute('data-rv', 'done');
   }, true);
+  // how far into the screen something has to come before it plays: 8% of the screen height on larger screens. On phones,
+  // 0: anything on screen at all. A short screen made 8% (about 65px) a strip of half-shown images that stayed blank at the
+  // bottom (Arthur, Dec 6, 2026: "the images that are partially on the screen in the bottom are not loaded", phones only)
+  var EDGE = innerWidth < 810 ? 0 : 8;
   const begin = () => {
     io = new IntersectionObserver((entries) => {
       const seen = entries.filter((e) => e.isIntersecting && e.target.isConnected && !e.target.hasAttribute('data-rv')).map((e) => e.target);
@@ -215,7 +219,7 @@ html.rv :is(${BODY})[data-rv=""] { animation: rv-body ${s(T.BODY_DUR)} ${ease} v
       list().forEach((el, i) => { if (!at.has(key(i)) && el.getBoundingClientRect().bottom < 0) at.set(key(i), now - 10000); });
       reveal(seen, 0, T.BODY_STEP);
       sync();
-    }, { rootMargin: '0px 0px -8% 0px' });
+    }, { rootMargin: `0px 0px -${EDGE}% 0px` });
     sync();
     new MutationObserver(sync).observe(document.body, { childList: true, subtree: true });
     // the Things filter: its own watcher, since the cards can change only their text when Framer reuses them
