@@ -891,6 +891,20 @@
       const v = Math.floor(n / unit[0] * 10) / 10;
       return (v >= 100 ? Math.floor(v) : v) + unit[1];
     };
+    // the balance in full (4,912 coins), shortened only from a million (1.2M), on every breakpoint
+    // (Arthur, Dec 6, 2026: "for desktop and tablet, let's show the full number of coins. Only shorten for mil", then
+    // "try for mobile too"). On a phone six digits overflow ("987,657 coins" ran 7px off a 375px screen), so wherever the
+    // full number doesn't fit its row it falls back to the short one (987.6k); paintBalance checks
+    const balance = n => n < 1e6 ? n.toLocaleString('en-GB') : short(n);
+    function paintBalance(n) {
+      const full = balance(n);
+      if (numEl.textContent !== full) numEl.textContent = full;
+      const row = scoreEl.parentElement;
+      if (n < 1e3 || n >= 1e6 || !row || !scoreEl.offsetWidth) return;
+      // layout widths, not getBoundingClientRect: a drop scales the number up for a moment, which would read as too wide
+      const cs = getComputedStyle(row), room = row.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0);
+      if (scoreEl.offsetWidth > room + 2) numEl.textContent = short(n);   // 2px: the last letter's edge
+    }
     const TIER_INK = ['#b08a00', '#2f9e5b', '#2f6fe0', '#8a3ee0', '#c98a12'];
     let scoreEl = null, numEl = null, ptsEl = null, score = Math.max(0, saved.coins | 0), shown = score, tween = 0;
     let saveTimer = 0;
@@ -907,7 +921,7 @@
     function mountScore(row) {
       scoreEl = document.createElement('div');
       scoreEl.className = 'fx-score';
-      scoreEl.innerHTML = `\x3Cspan class="fx-num">${short(score)}\x3C/span>\x3Cspan class="fx-pts">${coinWord(score)}\x3C/span>`;
+      scoreEl.innerHTML = `\x3Cspan class="fx-num">${balance(score)}\x3C/span>\x3Cspan class="fx-pts">${coinWord(score)}\x3C/span>`;
       numEl = scoreEl.querySelector('.fx-num');
       ptsEl = scoreEl.querySelector('.fx-pts');
       if (row) row.appendChild(scoreEl);
@@ -918,12 +932,12 @@
       const tick = now => {
         const k = Math.min(1, (now - t0) / dur), e = 1 - (1 - k) ** 3;
         shown = Math.round(from + (to - from) * e);
-        const txt = short(shown);
-        if (txt !== numEl.textContent) { numEl.textContent = txt; ptsEl.textContent = coinWord(shown); }
+        paintBalance(shown); ptsEl.textContent = coinWord(shown);
         if (k < 1) tween = requestAnimationFrame(tick);
       };
       tween = requestAnimationFrame(tick);
     }
+    addEventListener('resize', () => { if (numEl) paintBalance(shown); });   // full or short, by breakpoint
     let started = false;
     let playing = false;
     let welcomed = false;
@@ -1262,6 +1276,7 @@
       const panel = anchor ? shopEl : boxEl;
       settle(shopEl); settle(panel);                    // clear anything left from a previous close
       updateShop();
+      if (numEl) paintBalance(shown);                   // full or short, now that the box is in place
       if (!anchor) sizeBox(row, intro);
       if (!anchor) liftStage(row, intro);
       if (game.auto) startAuto();                       // saved auto-drop picks up again
