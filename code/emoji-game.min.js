@@ -152,7 +152,7 @@
       .fx-sleigh{position:absolute;left:0;top:0;display:flex;align-items:flex-end;line-height:1;white-space:nowrap;will-change:transform;}
       .fx-sleigh > span + span{margin-left:-.12em;}
       .fx-sled{position:relative;margin-left:.08em !important;}
-      .fx-rider{position:absolute;left:.18em;bottom:.55em;font-size:.55em;}   /* small and high enough that the sled shows; raised from .4em on Dec 6, 2026 (Arthur: "slightly above the sleigh") */
+      .fx-rider{position:absolute;left:.22em;bottom:1.1em;font-size:.55em;}   /* sits on top of the sled, all of the sled showing (Dec 6, 2026, Arthur: "should be above"); bottom is in the rider's own em */
       .fx-body{position:absolute;left:0;top:0;display:grid;place-items:center;line-height:1;
         pointer-events:auto;cursor:grab;user-select:none;touch-action:none;will-change:transform;}
       .fx-body.fx-held{cursor:grabbing;}
