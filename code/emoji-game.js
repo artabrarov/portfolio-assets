@@ -188,7 +188,7 @@
         transition:padding-bottom .4s cubic-bezier(.45,0,.2,1);}
       .fx-up.fx-has-bar{padding-bottom:18px;}   /* room for the progress line, so the gap to the next row stays the same */
       .fx-up-name{${font('para', '15px', '23px', 420)}}   /* Auto-drop, Luck: the site's Paragraph style since Dec 6, 2026 (was Title; see syncFramerStyles) */
-      .fx-up-lvl{display:inline-block;margin-left:8px;color:${C.grey};}   /* "Level 2 of 10", after the name */
+      .fx-up-lvl{display:none;}   /* no levels shown (Dec 6, 2026) */
       .fx-up-info{color:var(--token-TcxaN9CXT,rgb(118,105,88));font-size:var(--fx-small-size,15px);line-height:var(--fx-small-lh,23px);font-variant-numeric:tabular-nums;}   /* Dark Grey 10, as the Back and Mute links (Dark Grey 20 until Nov 9, 2026) */
       /* the shop's buttons look like the site's Primary button: fill, line, shadow, hover, label style (button), 14px sides */
       .fx-buy{all:unset;box-sizing:border-box;margin-left:auto;flex:none;height:40px;padding:0 14px;border-radius:999px;background:${C.button};box-shadow:${C.buttonEdge};
@@ -204,7 +204,7 @@
       /* Dec 1, 2026: the game in the big-title header. The balance is the page's Large Title, the boosts stand in
          for the intro text, and Mute and Back are buttons in the nav's top right, where the switch and Email were. */
       .fx-box{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:start;align-content:start;row-gap:var(--fx-box-gap,32px);width:100%;flex:none;box-sizing:border-box;
-        grid-column:1/-1;padding-top:var(--fx-box-top,0px);}   /* the whole header grid's width; its top as far down as the big title (Dec 5, 2026) */
+        grid-column:1/-1;padding-top:var(--fx-box-top,0px);padding-bottom:var(--fx-box-bottom,0px);}   /* the whole header grid's width; its top as far down as the big title (Dec 5, 2026) */
       /* two rows, like the header they replace: the balance where the title was, the boosts where the intro text was, so
          from the second column on Desktop and Tablet (two halves, 16 gap) and full width on Phone */
       .fx-box > .fx-shop{max-width:none;width:auto;align-self:start;grid-column:2;grid-row:2;}   /* the second row, where the bio starts (Dec 6, 2026) */
@@ -216,6 +216,12 @@
       .fx-box > .fx-shop > .fx-shop-foot{display:none;}
       .fx-box > .fx-shop > .fx-up:first-child{margin-top:0;}
       .fx-box > .fx-shop > .fx-up:last-of-type{padding-bottom:0;}
+      /* 24px between the boosts, counted from the last thing in a row: its text, or Auto-drop's progress line, which
+         sits 8px under the text (Dec 6, 2026, at Arthur's request) */
+      .fx-box > .fx-shop{gap:24px;}
+      .fx-box > .fx-shop > .fx-up{padding-bottom:0;}
+      .fx-box > .fx-shop > .fx-up.fx-has-bar{padding-bottom:12px;}
+      .fx-box > .fx-shop .fx-up-bar{bottom:0;}
       .fx-box > .fx-score{position:relative;right:auto;left:auto;height:auto;padding:0;display:block;grid-column:1;grid-row:1;justify-self:start;
         ${font('large', '96px', '109px', 400)}color:var(--fx-large-color,${C.dark});font-variant-numeric:normal;}
       .fx-box > .fx-score .fx-pts{margin-left:.2em;}
@@ -764,21 +770,17 @@
         name: 'Auto-drop',
         cost: lvl => Math.round(40 * 2.2 ** lvl),
         every: lvl => 2 * 0.88 ** (lvl - 1),                          // seconds between drops (12% faster per level)
-        // what you have now and what the next level gives, in words (Dec 6, 2026: "Every 1.8s → 1.5s" wasn't clear)
+        // what you have now, no levels (Dec 6, 2026, Arthur's wording): "Every 1.8 seconds"; "Off" until bought
         info: lvl => {
-          const s = l => +UPGRADES.auto.every(l).toFixed(1) + 's';
-          if (!lvl) return 'Off now, every 2s next';
-          return lvl < MAX_LVL ? `Every ${s(lvl)} now, ${s(lvl + 1)} next` : `Every ${s(lvl)}`;
+          if (!lvl) return 'Off';
+          const sec = +UPGRADES.auto.every(lvl).toFixed(1);
+          return `Every ${sec} ${sec === 1 ? 'second' : 'seconds'}`;
         },
       },
       luck: {
         name: 'Luck',
         cost: lvl => Math.round(60 * 2.4 ** lvl),
-        info: lvl => {
-          const now = odds(); game.luck++; const next = odds(); game.luck--;
-          const rare = o => o.slice(2).reduce((a, b) => a + b, 0);
-          return lvl >= MAX_LVL ? `Rare or better: ${pct(rare(now))}` : `Rare or better: ${pct(rare(now))} now, ${pct(rare(next))} next`;
-        },
+        info: () => `Chance of legendary ${pct(odds()[TIERS.length - 1])}`,   // the current chance, Luck included
       },
     };
     let shopEl = null, shopRow = null;
@@ -844,11 +846,19 @@
       const below = t ? [...lines, bioLine].filter(Boolean).map(e => e.getBoundingClientRect().top - t.bottom).filter(d => d > 0) : [];
       const pt = parseFloat(getComputedStyle(row).paddingTop) || 0;
       const top = t ? Math.max(0, t.top - row.getBoundingClientRect().top - pt) : 0;
+      // the space under the boosts matches the bio's: from its last line to the line under its section (32px on
+      // Desktop); 32px where there's no bio (Dec 6, 2026, at Arthur's request)
+      const bioLast = bio && [...bio.querySelectorAll('p')].filter(p => p.offsetHeight).pop();
+      const below0 = bioLast ? bio.getBoundingClientRect().bottom - bioLast.getBoundingClientRect().bottom : 32;
       boxEl.style.display = '';
       const tablet = matchMedia('(min-width:810px) and (max-width:1199.98px)').matches;
       boxEl.style.setProperty('--fx-box-gap', (below.length ? Math.min(...below) : tablet ? 48 : 32) + 'px');
       // the balance stands where the big title stood: the box starts as far below the header's top as the title did
       boxEl.style.setProperty('--fx-box-top', top + 'px');
+      boxEl.style.setProperty('--fx-box-bottom', '0px');
+      const sec = row.closest('[data-framer-name="Header"]') || row;
+      const under = sec.getBoundingClientRect().bottom - boxEl.getBoundingClientRect().bottom;   // the header's own padding below the box
+      boxEl.style.setProperty('--fx-box-bottom', Math.max(0, Math.round(below0 - under)) + 'px');
       boxEl.style.height = 'auto';
       const natural = boxEl.offsetHeight;
       const shownIntro = intro.filter(c => getComputedStyle(c).position !== 'absolute' && c.offsetHeight);
@@ -1123,8 +1133,8 @@
       if (!shopEl) return;
       shopEl.querySelectorAll('.fx-up').forEach(r => {
         const k = r.dataset.k, u = UPGRADES[k], lvl = game[k], cost = u.cost(lvl);
-        r.querySelector('.fx-up-lvl').textContent = `Level ${lvl} of ${MAX_LVL}`;
-        r.classList.toggle('fx-has-bar', k === 'auto' && lvl > 0);
+        r.querySelector('.fx-up-lvl').textContent = '';   // no levels shown (Dec 6, 2026)
+        r.classList.toggle('fx-has-bar', k === 'auto' && lvl > 0);   // the line filling up to the next auto-drop
         r.querySelector('.fx-up-info').textContent = u.info(lvl);
         const maxed = lvl >= MAX_LVL, btn = r.querySelector('.fx-buy');
         btn.innerHTML = maxed ? 'Max' : `\x3Cspan class="fx-buy-cost">${short(cost)}\x3C/span> coins`;
@@ -1148,7 +1158,7 @@
       updateShop();
       saveNow();
       btn.animate([{ scale: 1 }, { scale: 1.15, offset: 0.35 }, { scale: 1 }], { duration: 450, easing: 'cubic-bezier(.3,1.6,.5,1)' });
-      row.querySelector('.fx-up-lvl').animate([{ opacity: 0, scale: .4 }, { opacity: 1, scale: 1 }], { duration: 400, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+      row.querySelector('.fx-up-info').animate([{ opacity: .3 }, { opacity: 1 }], { duration: 400, easing: 'ease-out' });   // the new value
     }
 
     /* auto-drop loop */
