@@ -81,7 +81,7 @@
     const saved = (() => { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { return {}; } })();
     const lvlOf = v => Math.max(0, Math.min(10, v | 0));
     game.auto = lvlOf(saved.auto); game.luck = lvlOf(saved.luck);
-    let mode = saved.mode === 'xmas' ? 'xmas' : 'classic';
+    let mode = 'classic';   // every visit starts with the original game; Christmas mode isn't remembered (Arthur, Dec 6, 2026)
     const usePools = () => TIERS.forEach((t, i) => { t.pool = POOLS[mode][i]; });
     usePools();
     const returning = (saved.coins | 0) > 0 || game.auto > 0 || game.luck > 0;
@@ -141,6 +141,18 @@
       .fx-playing .fx-av > :not(.fx-av-emoji):not(.fx-rarity):not(.fx-score){opacity:0;scale:.6;}   /* in the game the avatar always shows the next emoji */
       .fx-playing .fx-av .fx-av-emoji{opacity:1;scale:1;}
       .fx-world{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden;}
+      .fx-decor{position:absolute;inset:0;}
+      .fx-lights{position:absolute;top:0;line-height:0;}
+      .fx-lights svg{display:block;overflow:visible;}
+      .fx-bulb ellipse{fill:var(--token-f780d393-93b2-4b91-a1c8-3b63f4d21069,rgb(224,221,212));transition:fill .18s ease-out;}
+      .fx-lit .fx-bulb ellipse{fill:var(--c);transition-delay:calc(var(--i) * 25ms);filter:drop-shadow(0 0 3px var(--c));
+        animation:fx-twinkle 2.6s ease-in-out calc(var(--i) * -0.41s) infinite;}
+      .fx-lights:not(.fx-lit) .fx-bulb ellipse{transition-delay:0s;}
+      @keyframes fx-twinkle{0%,100%{opacity:1;}50%{opacity:.55;}}
+      .fx-sleigh{position:absolute;left:0;top:0;display:flex;align-items:flex-end;line-height:1;white-space:nowrap;will-change:transform;}
+      .fx-sleigh > span + span{margin-left:-.12em;}
+      .fx-sled{position:relative;margin-left:.08em !important;}
+      .fx-rider{position:absolute;left:.18em;bottom:.4em;font-size:.55em;}   /* small and high enough that the sled shows */
       .fx-body{position:absolute;left:0;top:0;display:grid;place-items:center;line-height:1;
         pointer-events:auto;cursor:grab;user-select:none;touch-action:none;will-change:transform;}
       .fx-body.fx-held{cursor:grabbing;}
@@ -373,8 +385,131 @@
     Object.assign(snow.style, { position: 'absolute', inset: '0', width: '100%', height: '100%' });
     world.prepend(snow);                         // behind the emojis
     const sctx = snow.getContext('2d');
+
+    /* Christmas decorations, so switching modes is noticeable (Dec 6, 2026, at Arthur's request; they replace a row of
+       trees along the bottom, and before that trees in the side margins, which got in the way of the emojis and the drift):
+       - lights: a string of fairy lights sagging along the top edge of the screen; it drops in, the bulbs light up one by
+         one from the left, then twinkle; they go out and the string lifts away when the mode is switched off;
+       - on switching to Christmas mode: Santa's sleigh flying across the screen once, shedding snow and dropping
+         presents (see flyBy). A gust of snow from the snowflake button was tried and removed at Arthur's request.
+       All behind the snow and the emojis, none of it clickable. */
+    const decorEl = document.createElement('div');
+    decorEl.className = 'fx-decor';
+    world.prepend(decorEl);                      // behind the snow and the emojis
+    let decorOn = false, lightsEl = null, decorTimers = [];
+    const BULBS = ['#e0412f', '#2f9e5b', '#e6b422', '#2f6fe0'];   // red, the game's green, gold, its Rare blue
+    const WIRE = 'var(--token-615fb88e-2b97-4a94-a05e-5dc74036ced2,rgb(86,75,60))';   // Dark Grey 20
+    // the string runs only between the photo (top left) and the nav buttons (top right), 24px clear of each, so neither
+    // is covered (Arthur, Dec 6, 2026); with less than 120px between them there are no lights
+    function lightsSpan() {
+      const av = visibleAvatar(), acts = actionsEl && actionsEl.isConnected ? actionsEl : null;
+      const from = av ? av.getBoundingClientRect().right + 24 : 24;
+      const to = acts ? acts.getBoundingClientRect().left - 24 : W - 24;
+      return to - from >= 120 ? [from, to] : null;
+    }
+    function buildLights() {
+      const sp = lightsSpan();
+      if (!sp) return null;
+      const LW = sp[1] - sp[0];
+      const small = W < 700, span = small ? 120 : 170, sag = small ? 11 : 15, n = Math.max(1, Math.round(LW / span)), w = LW / n;
+      const h = sag + 22;
+      let d = '', bulbs = '', k = 0;
+      for (let i = 0; i < n; i++) {
+        const x0 = i * w, x1 = x0 + w, xm = x0 + w / 2, cy = sag * 2;           // control point: the sag's lowest point is cy/2
+        d += `M${x0.toFixed(1)},-1 Q${xm.toFixed(1)},${cy} ${x1.toFixed(1)},-1 `;
+        for (const t of [0.17, 0.39, 0.61, 0.83]) {
+          const x = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * xm + t * t * x1;
+          const y = -((1 - t) ** 2) + 2 * (1 - t) * t * cy - t * t;
+          const ang = Math.atan2(2 * (cy + 1) * (1 - 2 * t), w) * 57.3 * 0.6;   // a little along the wire's slope
+          bulbs += `<g class="fx-bulb" style="--c:${BULBS[k % 4]};--i:${k}" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang.toFixed(1)})">` +
+            `<rect x="-2" y="-1" width="4" height="4.5" rx="1" fill="${WIRE}"/><ellipse cx="0" cy="8.5" rx="3.6" ry="5.4"/></g>`;
+          k++;
+        }
+      }
+      const el = document.createElement('div');
+      el.className = 'fx-lights';
+      el.style.left = sp[0] + 'px'; el.style.width = LW + 'px';
+      el.innerHTML = `<svg width="${LW}" height="${h}" viewBox="0 0 ${LW} ${h}" aria-hidden="true"><path d="${d}" fill="none" stroke="${WIRE}" stroke-width="1.2"/>${bulbs}</svg>`;
+      return el;
+    }
+    function buildDecor(animate) {
+      decorTimers.forEach(clearTimeout); decorTimers = [];
+      decorEl.textContent = '';
+      if (!decorOn) return;
+      lightsEl = buildLights();
+      if (!lightsEl) return;
+      decorEl.appendChild(lightsEl);
+      if (!animate) { lightsEl.classList.add('fx-lit'); return; }
+      lightsEl.animate([{ transform: 'translateY(-110%)' }, { transform: 'none' }], { duration: 550, easing: 'cubic-bezier(.2,.9,.3,1.15)', fill: 'backwards' });
+      decorTimers.push(setTimeout(() => lightsEl && lightsEl.classList.add('fx-lit'), 450));
+    }
+    function showDecor() { if (decorOn) return; decorOn = true; buildDecor(!REDUCED); }
+    function hideDecor(now) {
+      if (!decorOn) return;
+      decorOn = false;
+      decorTimers.forEach(clearTimeout); decorTimers = [];
+      const parts = [...decorEl.children];
+      if (now || REDUCED || !parts.length) { decorEl.textContent = ''; return; }
+      if (lightsEl) {
+        const l = lightsEl;
+        l.classList.remove('fx-lit');
+        l.animate([{ transform: 'none' }, { transform: 'translateY(-110%)' }], { duration: 380, delay: 250, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' })
+          .finished.then(() => { if (!decorOn) l.remove(); });
+      }
+      lightsEl = null;
+    }
+    addEventListener('resize', () => { if (decorOn) buildDecor(false); });   // refits the lights to the new width
+    // Santa's sleigh, once, from the right edge to the left in a gentle wave (the emoji reindeer face left, Arthur,
+    // Dec 6, 2026), Santa riding in the sled behind four reindeer (two at first), shedding snow from the sled
+    function flyBy() {
+      if (REDUCED) return;
+      const el = document.createElement('div');
+      el.className = 'fx-sleigh';
+      el.innerHTML = '<span>🦌</span><span>🦌</span><span>🦌</span><span>🦌</span><span class="fx-sled">🛷<span class="fx-rider">🎅</span></span>';
+      world.appendChild(el);
+      const size = W < 700 ? 26 : 44, wide = size * 5.6, t0 = performance.now(), dur = W < 700 ? 3200 : 4200;
+      el.style.fontSize = size + 'px';
+      const y0 = H * (0.18 + Math.random() * 0.1);
+      // Santa drops 7 presents along the way, spread over the screen; each falls into the pile and is worth a coin
+      // (Arthur, Dec 6, 2026: "let's make the flying santa dropping 7 gift emojis, each counting as one coin")
+      const DROPS = Array.from({ length: 7 }, (_, i) => 0.22 + i * 0.1);
+      let dropped = 0;
+      const speed = (W + wide + 40) / dur * 1000;
+      const frame = now => {
+        const k = (now - t0) / dur;
+        if (k >= 1 || !document.body.contains(el)) { el.remove(); return; }
+        const x = W + 20 - k * (W + wide + 40), y = y0 + Math.sin(k * Math.PI * 2) * H * 0.04;
+        const tilt = Math.cos(k * Math.PI * 2) * -6;
+        el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${tilt.toFixed(1)}deg)`;
+        if (dropped < DROPS.length && k >= DROPS[dropped] && playing) {
+          dropped++;
+          const g = spawn('🎁', x + wide - size * 0.55, y + size * 0.9);
+          g.vx = -speed * 0.45 + (Math.random() - 0.5) * 80; g.vy = -80 - Math.random() * 120;
+          addCoins(1, 0);
+        }
+        if (snowing && x + wide < W && Math.random() < 0.6) {   // only once it's on screen, or the shed snow wraps round
+          const f = newFlake(null, false);
+          Object.assign(f, { x: x + wide - size * 0.3, y: y + size * 0.7, r: 1.5 + Math.random() * 2.5, bx: 60 + Math.random() * 80, by: -20 + Math.random() * 40 });
+          flakes.push(f);
+        }
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    }
     const COL = 6;                               // px per column of the drift
-    const pileMax = () => Math.min(120, H * 0.14);
+    // the drift's full height varies along the screen, so a finished drift is uneven, in soft humps, rather than a flat
+    // shelf; and smaller: at most 9% of the screen height, 80px (Arthur, Dec 6, 2026; it was 14% and 120px, flat when full)
+    const pileMax = () => Math.min(80, H * 0.09);
+    let pileCap = new Float32Array(0);
+    const humps = [0, 1, 2].map(() => ({ f: 0.6 + Math.random() * 2.4, p: Math.random() * 6.28 }));
+    function sizeCap() {
+      pileCap = new Float32Array(pile.length);
+      for (let i = 0; i < pile.length; i++) {
+        const u = i * COL / 400;                                  // a hump every few hundred pixels
+        const n = humps.reduce((a, h, j) => a + Math.sin(u * h.f * (j + 1) + h.p) / (j + 1), 0) / 1.83;   // −1…1
+        pileCap[i] = pileMax() * (0.62 + 0.38 * n);
+      }
+    }
     let flakes = [], pile = new Float32Array(0), snowing = false, snowRaf = 0, snowLast = 0, wokeAt = 0, SC = null;
     function sizeSnow() {
       const dpr = devicePixelRatio || 1;
@@ -382,6 +517,7 @@
       sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const n = Math.ceil(innerWidth / COL) + 2;
       if (n !== pile.length) { const p = new Float32Array(n); p.set(pile.subarray(0, Math.min(n, pile.length))); pile = p; }
+      sizeCap();
     }
     sizeSnow();
     addEventListener('resize', sizeSnow);
@@ -396,11 +532,12 @@
       const i = Math.max(0, Math.min(pile.length - 1.001, x / COL)), k = i | 0, t = i - k;
       return pile[k] + (pile[k + 1] - pile[k]) * t;
     }
+    const SNOW_FAST = /[?&]snowFast/.test(location.search) ? 25 : 1;   // ?snowFast: the drift fills in seconds, for testing
     function deposit(f) {
-      const c = Math.round(f.x / COL), max = pileMax(), amt = f.r * 2.6;
+      const c = Math.round(f.x / COL), amt = f.r * 2.6 * SNOW_FAST;
       [[-2, .2], [-1, .6], [0, 1], [1, .6], [2, .2]].forEach(([o, w]) => {
         const j = c + o;
-        if (j >= 0 && j < pile.length) pile[j] = Math.min(max, pile[j] + amt * w * (0.6 + Math.random() * 0.8));
+        if (j >= 0 && j < pile.length) pile[j] = Math.min(pileCap[j], pile[j] + amt * w * (0.6 + Math.random() * 0.8));
       });
     }
     function settlePile() {                       // snow slides off anything steeper than about 1 in 4, then softens into a drift
@@ -409,7 +546,7 @@
         if (Math.abs(d) > lim) { const m = (Math.abs(d) - lim) / 2 * Math.sign(d); pile[i] -= m; pile[i + 1] += m; }
       }
       let prev = pile[0];
-      for (let i = 1; i < pile.length - 1; i++) { const c = pile[i]; pile[i] = c * 0.8 + (prev + pile[i + 1]) * 0.1; prev = c; }
+      for (let i = 1; i < pile.length - 1; i++) { const c = pile[i]; pile[i] = Math.min(pileCap[i], c * 0.8 + (prev + pile[i + 1]) * 0.1); prev = c; }
     }
     function drawSnow() {
       sctx.clearRect(0, 0, W, H);
@@ -455,6 +592,11 @@
       for (let i = flakes.length - 1; i >= 0; i--) {
         const f = flakes[i];
         f.ph += dt * 1.2; f.rot += f.spin * dt;
+        if (f.bx || f.by) {                        // shed by the sleigh: the push dies away
+          f.x += f.bx * dt; f.y += f.by * dt;
+          const k = Math.pow(0.06, dt); f.bx *= k; f.by *= k;
+          if (Math.abs(f.bx) + Math.abs(f.by) < 4) f.bx = f.by = 0;
+        }
         f.y += (22 + f.r * 8) * dt;
         f.x += Math.sin(f.ph) * f.sw * dt;
         if (f.x < -6) f.x += W + 12; else if (f.x > W + 6) f.x -= W + 12;
@@ -473,6 +615,7 @@
       else { snowRaf = 0; pile.fill(0); sctx.clearRect(0, 0, W, H); }
     }
     function startSnow() {
+      showDecor();
       if (REDUCED) return;
       const cs = getComputedStyle(document.body), v = (n, f) => cs.getPropertyValue(n).trim() || f;
       SC = { fill: v('--token-772df573-5188-456c-a0aa-cb8aab4df26b', 'rgb(255,255,255)'),     // White 10
@@ -483,6 +626,7 @@
     }
     function stopSnow(now) {
       snowing = false;
+      hideDecor(now);
       syncMusic();
       if (now) { flakes = []; pile.fill(0); sctx.clearRect(0, 0, W, H); if (snowRaf) cancelAnimationFrame(snowRaf); snowRaf = 0; }
     }
@@ -914,7 +1058,7 @@
     }
     function saveNow() {
       clearTimeout(saveTimer);
-      try { localStorage.setItem(SAVE_KEY, JSON.stringify({ coins: score, auto: game.auto, luck: game.luck, muted: !soundOn, mode })); } catch (e) {}
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify({ coins: score, auto: game.auto, luck: game.luck, muted: !soundOn })); } catch (e) {}
     }
     addEventListener('pagehide', saveNow);
     const coinWord = n => n === 1 ? 'coin' : 'coins';   // "1 coin", "2 coins"
@@ -1039,7 +1183,7 @@
       // every photo offers the new set at once: any tier while playing, a Common before a game
       document.querySelectorAll('.fx-av').forEach(a => a.__fx && a.__fx.setFace(playing ? roll() : fromTier(0)));
       if (playing && faceEl) own(faceEl.animate([{ scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.3,1.6,.5,1)' }));
-      if (playing && mode === 'xmas') startSnow(); else stopSnow();
+      if (playing && mode === 'xmas') { startSnow(); setTimeout(() => { if (playing && mode === 'xmas') flyBy(); }, 500); } else stopSnow();
       if (soundOn) chime(1);
     }
     function paintMute() {
