@@ -116,8 +116,10 @@
   document.head.appendChild(css);
 
   const onPage = () => !SKIP.some(p => location.pathname === p || location.pathname.startsWith(p + '/'));
+  // nothing opens while the emoji game is being played (Dec 6, 2026, Arthur): a tap meant for the game shouldn't zoom a photo
+  const inGame = () => document.body.classList.contains('fx-playing');
   const isMedia = el => el instanceof HTMLImageElement || el instanceof HTMLVideoElement;
-  const zoomable = el => isMedia(el) && onPage() && !el.closest('a, button, .fx-av, .fx-world, .lb-media') &&
+  const zoomable = el => isMedia(el) && onPage() && !inGame() && !el.closest('a, button, .fx-av, .fx-world, .lb-media') &&
     el.offsetWidth >= MIN_SIZE && el.offsetHeight >= MIN_SIZE;
   // the zoomable image or video under the pointer, also when a layer without content sits on top of it; but never through
   // a <nav> (the case studies' fixed Case Nav), so a click on the bar's empty space doesn't open the image scrolled under it
