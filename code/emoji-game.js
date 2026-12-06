@@ -1424,7 +1424,10 @@
       if (!anchor) sizeBox(row, intro);
       if (!anchor) liftStage(row, intro);
       if (game.auto) startAuto();                       // saved auto-drop picks up again
-      if (mode === 'xmas') startSnow();
+      if (mode === 'xmas') {                            // back in a game still in Christmas mode: Santa flies again too
+        startSnow();
+        setTimeout(() => { if (playing && mode === 'xmas') flyBy(); }, 900);
+      }
       intro.forEach(c => shrink(c, FADE).then(() => { if (playing) row.classList.add('fx-play'); settle(c); }));
       if (foot) shrink(foot, FADE).then(() => { if (playing) document.body.classList.add('fx-game-full'); settle(foot); });
       if (bioEl) { const b = bioEl; shrink(b, FADE).then(() => { if (playing) b.classList.add('fx-bio-off'); settle(b); }); }
