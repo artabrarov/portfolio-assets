@@ -241,6 +241,15 @@
       .fx-box > .fx-rarity.fx-show{translate:0 0;}
       @media (max-width:809.98px){.fx-box{grid-template-columns:minmax(0,1fr);}.fx-box > .fx-shop{grid-column:1;grid-row:3;}.fx-box > .fx-rarity{margin-top:calc(8px - var(--fx-box-gap,32px));}}
       .fx-box > .fx-shop > .fx-shop-foot{display:none;}
+      /* Dec 10, 2026: the headers have no big title, only the name and the role in small text. The balance is the name
+         (Title), the rarity label the role (Paragraph, its colour) right under it, and the boosts the right half, from
+         the balance's line. Phone: one column, the boosts 32px under the label. */
+      .fx-box.fx-compact{row-gap:0;grid-template-rows:auto 1fr;}   /* the label right under the balance, however tall the boosts */
+      .fx-box.fx-compact > .fx-shop{grid-column:2;grid-row:1 / span 2;}
+      .fx-box.fx-compact > .fx-rarity{${font('sub', '14px', '20px', 400)}min-height:var(--fx-sub-lh,20px);margin-top:0;}
+      .fx-box.fx-compact > .fx-rarity:not([data-tier]){color:var(--fx-sub-color,${C.grey});}
+      .fx-box.fx-compact > .fx-rarity[data-tier]{font-weight:var(--fx-strong-weight,500);font-variation-settings:var(--fx-strong-wght,"wght" 500);}   /* rare and up keep their weight and shimmer */
+      @media (max-width:809.98px){.fx-box.fx-compact{grid-template-rows:none;}.fx-box.fx-compact > .fx-shop{grid-column:1;grid-row:3;margin-top:var(--fx-box-gap,32px);}.fx-box.fx-compact > .fx-rarity{margin-top:0;}}
       .fx-box > .fx-shop > .fx-up:first-child{margin-top:0;}
       .fx-box > .fx-shop > .fx-up:last-of-type{padding-bottom:0;}
       /* 24px between the boosts, counted from the last thing in a row: its text, or Auto-drop's progress line, which
@@ -270,6 +279,7 @@
     // Copies the Framer text styles from the homepage elements that use them: body text from the bio in "Hero",
     // small text and the link style from the "Footer" links, strong text from the "Button" label.
     // Runs again on resize, since Framer text styles can change per breakpoint.
+    let compactHead = false;   // the header has no big title, only small lines (Dec 10, 2026): see syncFramerStyles
     function syncFramerStyles() {
       // only on the pages the game lives on (as onHome, below): the script loads on whatever page you land on, and on a
       // case study or /sites the header's name is a Large Title and its first text isn't the bio (Nov 27, 2026). Landing
@@ -313,6 +323,17 @@
       const large = [...document.querySelectorAll('[data-framer-name="Header"] [data-framer-name="Header Content"] :is(h1,h2,h3,p)')]
         .filter(p => !p.closest('[class^="fx-"]:not(body)') && parseFloat(getComputedStyle(p).fontSize) >= 28).sort((a, b) => b.offsetWidth - a.offsetWidth)[0];
       if (large) { copy('large', large); root.setProperty('--fx-large-color', getComputedStyle(large).color); }
+      // Since Dec 10, 2026 the headers have no big title, only two small lines ("Arthur Abrarov" in Title, "Product
+      // designer" in Paragraph). Then the balance takes the first line's style and the rarity label the second's, so
+      // the game reads like the header it replaces (Arthur chose "Like the header text")
+      const heads = large ? [] : [...document.querySelectorAll('[data-framer-name="Header"] [data-framer-name="Header Content"] :is(h1,h2,h3,p)')]
+        .filter(p => p.offsetHeight && !p.closest('[class^="fx-"]:not(body)'));
+      if (large || heads.length) compactHead = !large;   // with the header text hidden (mid-game), keep what was read
+      if (compactHead) {
+        copy('large', heads[0]); root.setProperty('--fx-large-color', getComputedStyle(heads[0]).color);
+        const sub = heads[1] || heads[0];
+        copy('sub', sub); root.setProperty('--fx-sub-color', getComputedStyle(sub).color);
+      }
       copy('small', footerLink || pageLink);   // the shop's small text: the footer links' size (Paragraph)
       copy('link', link);          // Back and Mute: the link row's own text style
       copy('strong', hero.querySelector('[data-framer-name="Button"] p') || label);   // the Button style
@@ -1216,7 +1237,9 @@
       // from the title's bottom to the intro's first line (Home); /lab and /about have no intro, so Home's distances
       boxEl.style.display = 'none';                     // measured as the header was, without the box pushing the bio down
       const lines = [...row.querySelectorAll('p,h1,h2,h3')].filter(e => e.offsetHeight && !e.closest('.fx-box'));
-      const title = lines.find(e => parseFloat(getComputedStyle(e).fontSize) >= 28);
+      // the big title, or since Dec 10, 2026 (no big title) the header's first line, the name
+      const title = lines.find(e => parseFloat(getComputedStyle(e).fontSize) >= 28) || (compactHead ? lines[0] : null);
+      boxEl.classList.toggle('fx-compact', compactHead);
       const t = title && title.getBoundingClientRect();
       const bio = bioOf(row), bioLine = bio && bio.querySelector('p');   // since Dec 6, 2026 the bio is its own section under the header
       const below = t ? [...lines, bioLine].filter(Boolean).map(e => e.getBoundingClientRect().top - t.bottom).filter(d => d > 0) : [];
@@ -1228,7 +1251,8 @@
       const below0 = bioLast ? bio.getBoundingClientRect().bottom - bioLast.getBoundingClientRect().bottom : 32;
       boxEl.style.display = '';
       const tablet = matchMedia('(min-width:810px) and (max-width:1199.98px)').matches;
-      boxEl.style.setProperty('--fx-box-gap', (below.length ? Math.min(...below) : tablet ? 48 : 32) + 'px');
+      // compact: the label sits right under the balance, as the role under the name; 32px above the boosts on Phone
+      boxEl.style.setProperty('--fx-box-gap', (compactHead ? 32 : below.length ? Math.min(...below) : tablet ? 48 : 32) + 'px');
       // the balance stands where the big title stood: the box starts as far below the header's top as the title did
       boxEl.style.setProperty('--fx-box-top', top + 'px');
       boxEl.style.setProperty('--fx-box-bottom', '0px');
