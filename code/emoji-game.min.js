@@ -329,7 +329,7 @@
       const heads = large ? [] : [...document.querySelectorAll('[data-framer-name="Header"] [data-framer-name="Header Content"] :is(h1,h2,h3,p)')]
         .filter(p => p.offsetHeight && !p.closest('[class^="fx-"]:not(body)'));
       if (large || heads.length) compactHead = !large;   // with the header text hidden (mid-game), keep what was read
-      if (compactHead) {
+      if (compactHead && heads.length) {   // nothing to read while the header text is hidden: keep the last reading
         copy('large', heads[0]); root.setProperty('--fx-large-color', getComputedStyle(heads[0]).color);
         const sub = heads[1] || heads[0];
         copy('sub', sub); root.setProperty('--fx-sub-color', getComputedStyle(sub).color);
