@@ -246,10 +246,14 @@
          the balance's line. Phone: one column, the boosts 32px under the label. */
       .fx-box.fx-compact{row-gap:0;grid-template-rows:auto 1fr;}   /* the label right under the balance, however tall the boosts */
       .fx-box.fx-compact > .fx-shop{grid-column:2;grid-row:1 / span 2;}
-      .fx-box.fx-compact > .fx-rarity{${font('sub', '14px', '20px', 400)}min-height:var(--fx-sub-lh,20px);margin-top:0;}
-      .fx-box.fx-compact > .fx-rarity:not([data-tier]){color:var(--fx-sub-color,${C.grey});}
-      .fx-box.fx-compact > .fx-rarity[data-tier]{font-weight:var(--fx-strong-weight,500);font-variation-settings:var(--fx-strong-wght,"wght" 500);}   /* rare and up keep their weight and shimmer */
-      @media (max-width:809.98px){.fx-box.fx-compact{grid-template-rows:none;}.fx-box.fx-compact > .fx-shop{grid-column:1;grid-row:3;margin-top:var(--fx-box-gap,32px);}.fx-box.fx-compact > .fx-rarity{margin-top:0;}}
+      /* Dec 10, 2026, later (Arthur: "coins" never changes, so it's the second line, and the rarity joins the balance's
+         line): the label moves inside the balance, after the number, and "coins" drops to the role's line */
+      .fx-box.fx-compact > .fx-score{grid-row:1 / span 2;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:baseline;align-self:start;}
+      .fx-box.fx-compact > .fx-score .fx-pts{grid-column:1 / -1;grid-row:2;margin-left:0;${font('sub', '14px', '20px', 400)}color:var(--fx-sub-color,${C.grey});}
+      .fx-box.fx-compact > .fx-score > .fx-rarity{position:relative;left:auto;top:auto;grid-column:2;grid-row:1;justify-self:start;${font('sub', '14px', '20px', 400)}}
+      .fx-box.fx-compact > .fx-score > .fx-rarity:not([data-tier]){color:var(--fx-sub-color,${C.grey});}
+      .fx-box.fx-compact > .fx-score > .fx-rarity[data-tier]{font-weight:var(--fx-strong-weight,500);font-variation-settings:var(--fx-strong-wght,"wght" 500);}   /* rare and up keep their weight and shimmer */
+      @media (max-width:809.98px){.fx-box.fx-compact{grid-template-rows:none;}.fx-box.fx-compact > .fx-shop{grid-column:1;grid-row:3;margin-top:var(--fx-box-gap,32px);}}
       .fx-box > .fx-shop > .fx-up:first-child{margin-top:0;}
       .fx-box > .fx-shop > .fx-up:last-of-type{padding-bottom:0;}
       /* 24px between the boosts, counted from the last thing in a row: its text, or Auto-drop's progress line, which
@@ -437,7 +441,8 @@
       let d = '', bulbs = '', k = 0;
       for (let i = 0; i < n; i++) {
         const x0 = i * w, x1 = x0 + w, xm = x0 + w / 2, cy = sag * 2;           // control point: the sag's lowest point is cy/2
-        d += `M${x0.toFixed(1)},-1 Q${xm.toFixed(1)},${cy} ${x1.toFixed(1)},-1 `;
+        // one continuous wire: the arcs used to be separate pieces whose square ends left a notch where they met (Dec 10, 2026)
+        d += `${i ? '' : `M${x0.toFixed(1)},-1 `}Q${xm.toFixed(1)},${cy} ${x1.toFixed(1)},-1 `;
         for (const t of [0.17, 0.39, 0.61, 0.83]) {
           const x = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * xm + t * t * x1;
           const y = -((1 - t) ** 2) + 2 * (1 - t) * t * cy - t * t;
@@ -450,7 +455,7 @@
       const el = document.createElement('div');
       el.className = 'fx-lights';
       el.style.left = sp[0] + 'px'; el.style.width = LW + 'px';
-      el.innerHTML = `<svg width="${LW}" height="${h}" viewBox="0 0 ${LW} ${h}" aria-hidden="true"><path d="${d}" fill="none" stroke="${WIRE}" stroke-width="1.2"/>${bulbs}</svg>`;
+      el.innerHTML = `<svg width="${LW}" height="${h}" viewBox="0 0 ${LW} ${h}" aria-hidden="true"><path d="${d}" fill="none" stroke="${WIRE}" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>${bulbs}</svg>`;
       return el;
     }
     function buildDecor(animate) {
@@ -1240,6 +1245,8 @@
       // the big title, or since Dec 10, 2026 (no big title) the header's first line, the name
       const title = lines.find(e => parseFloat(getComputedStyle(e).fontSize) >= 28) || (compactHead ? lines[0] : null);
       boxEl.classList.toggle('fx-compact', compactHead);
+      if (compactHead) { if (boxLabel.parentElement !== scoreEl) numEl.after(boxLabel); }   // on the balance's line
+      else if (boxLabel.parentElement !== boxEl) scoreEl.after(boxLabel);
       const t = title && title.getBoundingClientRect();
       const bio = bioOf(row), bioLine = bio && bio.querySelector('p');   // since Dec 6, 2026 the bio is its own section under the header
       const below = t ? [...lines, bioLine].filter(Boolean).map(e => e.getBoundingClientRect().top - t.bottom).filter(d => d > 0) : [];
