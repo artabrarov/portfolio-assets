@@ -1029,7 +1029,7 @@
       if (tier < 1 || !labelEl) return;                        // Uncommon and up
       if (x != null) { burst(char, tier, x, y); celebrate(tier, x, y, char); }
       const t = TIERS[tier];
-      labelEl.textContent = `${t.name} · ${pct(odds()[tier])}`;
+      labelEl.textContent = t.name;                           // just the tier, no chance (Dec 10, 2026, at Arthur's request)
       labelEl.dataset.tier = tier;
       labelEl.classList.add('fx-show');                       // stays until a drop after its 2 seconds (retireLabel)
       labelShown();
