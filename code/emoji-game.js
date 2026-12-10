@@ -246,14 +246,10 @@
          the balance's line. Phone: one column, the boosts 32px under the label. */
       .fx-box.fx-compact{row-gap:0;grid-template-rows:auto 1fr;}   /* the label right under the balance, however tall the boosts */
       .fx-box.fx-compact > .fx-shop{grid-column:2;grid-row:1 / span 2;}
-      /* Dec 10, 2026, later (Arthur: "coins" never changes, so it's the second line, and the rarity joins the balance's
-         line): the label moves inside the balance, after the number, and "coins" drops to the role's line */
-      .fx-box.fx-compact > .fx-score{grid-row:1 / span 2;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:baseline;align-self:start;}
-      .fx-box.fx-compact > .fx-score .fx-pts{grid-column:1 / -1;grid-row:2;margin-left:0;${font('sub', '14px', '20px', 400)}color:var(--fx-sub-color,${C.grey});}
-      .fx-box.fx-compact > .fx-score > .fx-rarity{position:relative;left:auto;top:auto;grid-column:2;grid-row:1;justify-self:start;${font('sub', '14px', '20px', 400)}}
-      .fx-box.fx-compact > .fx-score > .fx-rarity:not([data-tier]){color:var(--fx-sub-color,${C.grey});}
-      .fx-box.fx-compact > .fx-score > .fx-rarity[data-tier]{font-weight:var(--fx-strong-weight,500);font-variation-settings:var(--fx-strong-wght,"wght" 500);}   /* rare and up keep their weight and shimmer */
-      @media (max-width:809.98px){.fx-box.fx-compact{grid-template-rows:none;}.fx-box.fx-compact > .fx-shop{grid-column:1;grid-row:3;margin-top:var(--fx-box-gap,32px);}}
+      .fx-box.fx-compact > .fx-rarity{${font('sub', '14px', '20px', 400)}min-height:var(--fx-sub-lh,20px);margin-top:0;}
+      .fx-box.fx-compact > .fx-rarity:not([data-tier]){color:var(--fx-sub-color,${C.grey});}
+      .fx-box.fx-compact > .fx-rarity[data-tier]{font-weight:var(--fx-strong-weight,500);font-variation-settings:var(--fx-strong-wght,"wght" 500);}   /* rare and up keep their weight and shimmer */
+      @media (max-width:809.98px){.fx-box.fx-compact{grid-template-rows:none;}.fx-box.fx-compact > .fx-shop{grid-column:1;grid-row:3;margin-top:var(--fx-box-gap,32px);}.fx-box.fx-compact > .fx-rarity{margin-top:0;}}
       .fx-box > .fx-shop > .fx-up:first-child{margin-top:0;}
       .fx-box > .fx-shop > .fx-up:last-of-type{padding-bottom:0;}
       /* 24px between the boosts, counted from the last thing in a row: its text, or Auto-drop's progress line, which
@@ -1245,8 +1241,6 @@
       // the big title, or since Dec 10, 2026 (no big title) the header's first line, the name
       const title = lines.find(e => parseFloat(getComputedStyle(e).fontSize) >= 28) || (compactHead ? lines[0] : null);
       boxEl.classList.toggle('fx-compact', compactHead);
-      if (compactHead) { if (boxLabel.parentElement !== scoreEl) numEl.after(boxLabel); }   // on the balance's line
-      else if (boxLabel.parentElement !== boxEl) scoreEl.after(boxLabel);
       const t = title && title.getBoundingClientRect();
       const bio = bioOf(row), bioLine = bio && bio.querySelector('p');   // since Dec 6, 2026 the bio is its own section under the header
       const below = t ? [...lines, bioLine].filter(Boolean).map(e => e.getBoundingClientRect().top - t.bottom).filter(d => d > 0) : [];
