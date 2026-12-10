@@ -79,9 +79,8 @@
       letter-spacing:var(--lb-ls,normal);font-weight:var(--lb-text-weight,420);font-variation-settings:var(--lb-text-wght,"wght" 420);}
     /* the label is centred in the pill, as in the site's Button component, rather than held by top and bottom padding:
        the copied line height (22px) plus 8px padding overflowed the pill and sat the text 1px low */
-    .lb-count,.lb-close{display:inline-flex;align-items:center;justify-content:center;}
+    .lb-count{display:inline-flex;align-items:center;justify-content:center;}
     .lb-count{padding:0 18px;}
-    .lb-close{padding:0 14px;}   /* the site's Button component: 14px sides */
     .lb-nav{position:fixed;top:${MARGIN}px;left:50%;translate:-50% 0;z-index:10003;display:flex;gap:8px;opacity:0;transition:opacity ${M.controls}ms cubic-bezier(.165,.84,.44,1);}
     /* phones: ← counter → at the bottom, within reach of a thumb (above the home indicator) */
     ${PHONE ? `.lb-nav{top:auto;bottom:calc(${MARGIN}px + env(safe-area-inset-bottom,0px));}` : ''}
@@ -98,11 +97,10 @@
     .lb-logo span{position:absolute;inset:0;display:grid;place-items:center;line-height:1;}
     .lb-logo.lb-show{opacity:1;}
     .lb-count{pointer-events:none;font-variant-numeric:tabular-nums;text-align:center;background:${QUIET};box-shadow:none;}   /* paragraph style, flat grey: it's not a button */
-    .lb-arrow{width:${SIZE}px;padding:0;display:grid;place-items:center;cursor:pointer;}
-    .lb-arrow svg{display:block;width:16px;height:16px;}   /* the site's chevron-left / chevron-right */
+    .lb-arrow,.lb-close{width:${SIZE}px;padding:0;display:grid;place-items:center;cursor:pointer;}   /* the site's Icon Button: 40px round, a 16px icon */
+    .lb-arrow svg,.lb-close svg{display:block;width:16px;height:16px;}   /* chevron-left / chevron-right from the site's Icons, x-close from the Instance Kit set; 1.25px strokes like the Icons set */
     .lb-arrow:disabled{opacity:.4;cursor:default;box-shadow:${LINE};}
-    .lb-close{position:fixed;top:${MARGIN}px;right:${MARGIN}px;z-index:10003;opacity:0;cursor:pointer;font-family:var(--lb-btn-family,${TYPE});
-      font-weight:var(--lb-btn-weight,500);font-variation-settings:var(--lb-btn-wght,"wght" 500);}   /* button label style */
+    .lb-close{position:fixed;top:${MARGIN}px;right:${MARGIN}px;z-index:10003;opacity:0;}
     .lb-close:hover,.lb-arrow:hover:not(:disabled){background:${FILL_HOVER};}
     .lb-close:focus-visible,.lb-arrow:focus-visible{outline:2px solid ${DARK};outline-offset:2px;}
     .lb-quiet:focus-visible,a.lb-logo.lb-quiet:focus-visible{outline:none;}   /* opened with the mouse: no rings until Tab is pressed */
@@ -304,7 +302,7 @@
   const arrow = (label, d) => {
     const b = document.createElement('button');
     b.className = 'lb-arrow'; b.type = 'button'; b.setAttribute('aria-label', label);
-    b.innerHTML = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="${d}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    b.innerHTML = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="${d}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     return b;
   };
   // paths from the Framer project's Icons (chevron-left, chevron-right), the ones the site's own buttons use
@@ -317,9 +315,9 @@
   const closeBtn = document.createElement('button');
   closeBtn.className = 'lb-close';
   closeBtn.type = 'button';
-  closeBtn.textContent = 'Close';
-  // the counter and Close take their type from the page's Framer styles: Close copies a button label, the counter
-  // a paragraph's font at the button size. Read each time the lightbox opens, so changes in Framer carry over
+  closeBtn.setAttribute('aria-label', 'Close');
+  closeBtn.innerHTML = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M12 4L4 12M4 4L12 12" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>';   // x-close, as an Icon Button
+  // the counter takes its type from the page's Framer styles: a paragraph's font at a button label's size. Read each time the lightbox opens, so changes in Framer carry over
   function syncType() {
     const visible = list => [...list].find(e => e.offsetWidth > 0);
     const label = visible(document.querySelectorAll('[data-framer-name="Button"] p'));
